@@ -196,6 +196,7 @@ type AudioEngine =
 export class RideAudio {
   private engine: AudioEngine = { kind:'locked' }
   private prepared?:AudioContext
+  private preparedMix?:AudioGraph
   private activity: 'active' | 'paused' = 'active'
   private preferences = readSettings()
   private lastMix = -Infinity
@@ -234,16 +235,26 @@ export class RideAudio {
     return t('startSound')
   }
 
-  // Opening the OS audio device can take several display intervals. Do
-  // this once under the startup cover, without connecting any sources.
-  // Only the existing trusted input path builds and resumes the mix.
-  prepare() {
-    if(this.preferences.muted || document.hidden || this.prepared || this.engine.kind!=='locked')return
+  // Prime the device and the synthesis graph under the loading cover.
+  // Keep it separate from the live engine: visibility and volume events
+  // must not resume an unactivated graph or start the music clock.
+  async prepare() {
+    if(this.preferences.muted || document.hidden || this.prepared || this.engine.kind!=='locked')return false
     try {
       const context=new AudioContext({latencyHint:'interactive'})
       this.prepared=context
-      void context.suspend().catch(()=>{})
-    } catch { /* Some browsers require the first gesture even for construction. */ }
+      await context.suspend()
+      // A trusted input can consume the context while suspend is pending.
+      if(this.prepared!==context || context.state!=='suspended')return false
+      this.preparedMix=createMix(context)
+      return true
+    } catch {
+      // Retry on an actual gesture on platforms with stricter audio policy.
+      const context=this.prepared
+      this.prepared=undefined
+      if(context)void context.close().catch(()=>{})
+      return false
+    }
   }
 
   unlock() {
@@ -253,8 +264,11 @@ export class RideAudio {
       let graph = this.mix
       if (!graph) {
         const context=this.prepared
+        const prepared=this.preparedMix
         this.prepared=undefined
-        graph=createMix(context && context.state!=='closed' ? context : new AudioContext({latencyHint:'interactive'}))
+        this.preparedMix=undefined
+        graph=context && context.state!=='closed' ? prepared??createMix(context) :
+          createMix(new AudioContext({latencyHint:'interactive'}))
         graph.context.addEventListener('statechange',() => {
           this.applyLevels()
           this.onChange()
@@ -527,7 +541,7 @@ export class RideAudio {
       for (const sample of this.meter) power += sample*sample
     }
     return {
-      state: graph?.context.state ?? 'locked', engine:this.engine.kind, playing: this.playing,
+      state: graph?.context.state ?? 'locked', engine:this.engine.kind, playing: this.playing, prepared:!!this.preparedMix,
       ...this.preferences, scene: this.scene, footsteps: this.footsteps, passerSteps:this.passerSteps, horns: this.horns, curbHits: this.curbHits,
       motorHz: graph?.motor.tone.frequency.value ?? 0, musicBeats:graph?.score.notes ?? 0,
       subwayAmbienceHz: graph?.subway.filter.frequency.value ?? 0,

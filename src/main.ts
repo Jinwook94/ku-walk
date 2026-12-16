@@ -1380,6 +1380,7 @@ async function loadRegion(id: Region, observation = '') {
   const progressive=id==='korea-university' && tabletView()
   const roadSigns = progressive?undefined:loadTrafficSigns()
   if(opening)entry=startupReadiness()
+  const readiness=entry
   if (opening) {
     const regionName = () => localizePlace(districts[id].label)
     startup.setDestination(regionName)
@@ -1417,6 +1418,7 @@ async function loadRegion(id: Region, observation = '') {
       {source:digest(bytes),cache:cache??prefetchWorld(data.spawn,signal,lighting,report)}:undefined
     const terrain=new Geography(data)
     const worker=prepareMeshes(terrain,sharedMaterial,signal,report,archive)
+    if(opening)readiness.track('audio',audio.prepare())
     // Campus decoration and mesh generation only share the immutable survey.
     // Stage separately, then attach in the original order once both succeed.
     const decorations=new Group()
@@ -1440,7 +1442,6 @@ async function loadRegion(id: Region, observation = '') {
       if(progressive)campus.prepareEntry(early??data.spawn)
       // Desktops have room to warm the full campus before the first frame.
       if(canWarmSurroundings())campus.prepareDetail()
-      if(opening && session.canRender && !renderer.getContext().isContextLost())audio.prepare()
       return {campus,paths:artwork?.catalog.paths}
     }
     // The survey sheet only decorates existing facades. Start decoding
