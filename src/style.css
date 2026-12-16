@@ -459,6 +459,7 @@ kbd {
 
 @container game (max-width: 650px) or ((max-width: 1050px) and (max-height: 480px)) {
   .utilities #map-toolbar { display: grid; }
+  .utilities #performance { display: none; }
   .map-surface, .speed-line #road { display: none; }
   .map-view { width: max-content; min-width: 68px; border-radius: 9px; }
   #app:not(:has(.touch-controls[data-input-mode="drive"])) .map-view { display: none; }

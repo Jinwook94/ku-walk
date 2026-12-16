@@ -3042,10 +3042,9 @@ guestbook.button.addEventListener('click',clearMotionInput)
 
 function bindPanels() {
   const places = {button:element('places'),panel:element('places-panel')}
+  const performancePanel = {button:element('performance'),panel:metrics}
   const panels = [places, {button:element('help'),panel:element('help-panel')},
-    {button:soundButton,panel:element('sound-panel')}, chatPanel]
-  const performanceButton = document.getElementById('performance')
-  if (performanceButton) panels.push({button:performanceButton,panel:metrics})
+    {button:soundButton,panel:element('sound-panel')}, performancePanel, chatPanel]
   let expanded: typeof places | undefined
   const selectPanel = (next?:typeof places) => {
     if (expanded === chatPanel && next !== chatPanel) chatPanel.setOpen(false)
@@ -3062,6 +3061,9 @@ function bindPanels() {
       chatPanel.setOpen(true)
     }
   }
+  new ResizeObserver(([entry]) => {
+    if (expanded === performancePanel && entry.contentRect.width === 0) selectPanel()
+  }).observe(performancePanel.button)
   for (const entry of panels) {
     entry.button.addEventListener('click',() => selectPanel(expanded === entry ? undefined : entry))
   }
