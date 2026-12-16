@@ -144,6 +144,7 @@ import { streetLampLightPoints, streetLampReach, streetLamps } from './street-la
 import { prepareMeshes, type WorldBuildStage } from './world'
 import {fetchSurvey,prefetchWorld} from './world-client'
 import { startup } from './startup'
+import {startupReadiness} from './startup-readiness'
 import { bindDaejabo } from './features/daejabo'
 import { nearEastNotices } from './ku-sci-f-layout'
 import { nearGateNotices } from './ku-political-gate-layout'
@@ -1023,6 +1024,7 @@ type Pedestrians =
   | { kind:'idle' | 'loading' | 'failed' }
   | { kind:'ready'; group:Awaited<ReturnType<typeof import('./pedestrians').createPedestrians>> }
 let pedestrians: Pedestrians = {kind:'idle'}
+let entry=startupReadiness()
 let bungeoppang: ReturnType<typeof createNaksBungeoppang> | undefined
 let literatureCart: ReturnType<typeof createNaksLiteratureCart> | undefined
 let bicycleStations: ReturnType<typeof createBikeStations> | undefined
@@ -1377,6 +1379,7 @@ async function loadRegion(id: Region, observation = '') {
   const start = performance.now()
   const progressive=id==='korea-university' && tabletView()
   const roadSigns = progressive?undefined:loadTrafficSigns()
+  if(opening)entry=startupReadiness()
   if (opening) {
     const regionName = () => localizePlace(districts[id].label)
     startup.setDestination(regionName)
@@ -2951,7 +2954,8 @@ function frame(now: number) {
     presentedFrames++
     lastDraws = renderer.info.render.calls
     triangles = renderer.info.render.triangles
-    if (startup.active && session.overlay.kind === 'hidden' && lastDraws > 0 && !renderer.getContext().isContextLost()) {
+    if (startup.active && session.overlay.kind === 'hidden' && lastDraws > 0 &&
+        !renderer.getContext().isContextLost() && entry.presented(performance.now())) {
       startup.finish()
       chatPanel.start()
       daejabo.openShared()
@@ -3287,7 +3291,7 @@ function snapshot() {
     audio: audio.snapshot(),
     data: geography?.data.stats,
     state: {
-      ...session.snapshot(), metro:navigation.snapshot(), locale:localeSnapshot(), activity:gameplayActivity(), stationTrees:stationTrees.kind,
+      ...session.snapshot(), startup:entry.snapshot(), metro:navigation.snapshot(), locale:localeSnapshot(), activity:gameplayActivity(), stationTrees:stationTrees.kind,
       assets:{
         ...assetPhases,vehicle:vehicle.phase,pedestrians:pedestrians.kind,
         display:literatureCart?.phase, stall:bungeoppang?.snapshot(), bicycleStations:bicycleStations?.snapshot(),
