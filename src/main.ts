@@ -10,7 +10,7 @@ import { initialSeoulLighting } from './seoul-lighting'
 import {digest} from './world-archive'
 import {streams,type WorldStream} from './world-stream'
 import {trackWorldTiles} from './world-tiles'
-import {canWarmSurroundings,tabletView} from './render-capacity'
+import {canWarmSurroundings,tabletView,preloadPlan,surveyRate} from './render-capacity'
 import {prepareShops} from './ku-shop-catalog'
 import {sedan as pochaCar} from './chamsari-pocha-layout'
 import {truck8,roadY as hubRoad} from './chamsari-hub-layout'
@@ -144,6 +144,7 @@ import { streetLampLightPoints, streetLampReach, streetLamps } from './street-la
 import { prepareMeshes, type WorldBuildStage } from './world'
 import {fetchSurvey,prefetchWorld} from './world-client'
 import { startup } from './startup'
+import {SceneWork} from './scene-work'
 import {startupReadiness} from './startup-readiness'
 import { bindDaejabo } from './features/daejabo'
 import { nearEastNotices } from './ku-sci-f-layout'
@@ -165,11 +166,10 @@ import {serviceTruck} from './gaeunsa-stop-layout'
 import { textileFleet,textileParking } from './gaeunsa-west-layout'
 import { prepareParking,addParkedVehicles,ParkedCar } from './parked-vehicles'
 import { sobaCars,sobaFloor,sobaParkingLevel } from './ku-soba-layout'
-import { addSamhoParkedVehicles } from './naks-samho-vehicles'
 import { createBusTraffic } from './bus-traffic'
-import { createNaksBungeoppang } from './naks-bungeoppang'
-import { createNaksLiteratureCart } from './naks-literature-cart'
-import { createBikeStations } from './bike-stations'
+import type { createNaksBungeoppang } from './naks-bungeoppang'
+import type { createNaksLiteratureCart } from './naks-literature-cart'
+import type { createBikeStations } from './bike-stations'
 import { bikeStations } from './bike-station-layout'
 import { RideAudio, type TrafficSound } from './ride-audio'
 import { StreetReflection } from './street-reflection'
@@ -1025,6 +1025,7 @@ type Pedestrians =
   | { kind:'ready'; group:Awaited<ReturnType<typeof import('./pedestrians').createPedestrians>> }
 let pedestrians: Pedestrians = {kind:'idle'}
 let cancelCrowd:(()=>void)|undefined
+const sceneWork=new SceneWork()
 let entry=startupReadiness()
 let bungeoppang: ReturnType<typeof createNaksBungeoppang> | undefined
 let literatureCart: ReturnType<typeof createNaksLiteratureCart> | undefined
@@ -1368,7 +1369,7 @@ function attachSurfacePack(group:Group,replace:boolean) {
 // Build in a detached group. The region owns it both before and after
 // publication, including a failed/replaced load with an outstanding worker.
 function prepareCrowd(terrain:Geography,traffic:ReturnType<typeof createTraffic>,start:readonly number[],
-                      shops:ReturnType<typeof prepareShops>|undefined,signal:AbortSignal){
+                      shops:ReturnType<typeof prepareShops>|undefined,signal:AbortSignal,map:Promise<Group>,rate?:number){
   const root=new Group()
   const controller=new AbortController()
   const lifetime=AbortSignal.any([controller.signal,signal])
@@ -1378,12 +1379,12 @@ function prepareCrowd(terrain:Geography,traffic:ReturnType<typeof createTraffic>
     return createPedestrians(terrain,root,uniforms,traffic.signalPlan,traffic.signalTime,async atlases=>{
       await Promise.allSettled(atlases.map(({image})=>image instanceof HTMLImageElement && image.decode()))
       for(const atlas of atlases){
-        await new Promise(requestAnimationFrame)
-        lifetime.throwIfAborted()
-        if(session.canRender && !renderer.getContext().isContextLost())renderer.initTexture(atlas)
+        await sceneWork.schedule('people',()=>{
+          if(session.canRender && !renderer.getContext().isContextLost())renderer.initTexture(atlas)
+        },lifetime)
       }
     },art?.catalog.paths,name=>gpuTexture(renderer,name),{
-      start,signal:lifetime,walks:art?.walks,
+      start,signal:lifetime,work:sceneWork,walks:art?.walks,plan:preloadPlan(navigator,rate),mapReady:map.then(()=>{},()=>{}),
       warm(group,shadow){
         if(!session.canRender || renderer.getContext().isContextLost())return
         renderer.compile(group,camera,scene)
@@ -1458,7 +1459,7 @@ async function loadRegion(id: Region, observation = '') {
     const worker=prepareMeshes(terrain,sharedMaterial,signal,report,archive)
     const next=preparedWorld=new Group()
     const traffic=createTraffic(terrain,next,fleet)
-    const crowd=prepareCrowd(terrain,traffic,early??data.spawn,shopLoad,signal)
+    const crowd=prepareCrowd(terrain,traffic,early??data.spawn,shopLoad,signal,worker,surveyRate(response.url))
     disposePrepared.push(crowd.cancel)
     if(opening){
       readiness.track('people',crowd.ready.then(group=>!!group))
@@ -1481,7 +1482,7 @@ async function loadRegion(id: Region, observation = '') {
         streetReflection.compile(renderer,dome,camera,scene)
         renderer.getContext().flush()
       }
-      const campus=createKuCampus(terrain,decorations,artwork)
+      const campus=createKuCampus(terrain,decorations,artwork,sceneWork)
       shopLoad=undefined
       disposePrepared.push(()=>campus.dispose())
       if(progressive)campus.prepareEntry(early??data.spawn)
@@ -1543,7 +1544,9 @@ async function loadRegion(id: Region, observation = '') {
     const nextLamps = streetLamps(terrain)
     const motion = new StreetMotion(terrain,nextLamps)
     if(fleet)prepareParking(next,fleet.parked)
-    addSamhoParkedVehicles(terrain,next)
+    const naks=id==='nakseongdae' ? await import('./naks-street-props') : undefined
+    signal.throwIfAborted()
+    naks?.addSamhoParkedVehicles(terrain,next)
     if(id==='korea-university') {
       addParkedVehicles(next,[truck8],()=>hubRoad,'고려대로24가길 8 · 이룬삼겹 앞')
       addParkedVehicles(next,parkedMarket,(x,z)=>terrain.meshHeight(x,z)+.185,'안암로9가길 삼거리')
@@ -1576,24 +1579,33 @@ async function loadRegion(id: Region, observation = '') {
     }
     if(preparedCampus)for(const car of next.children)if(car instanceof ParkedCar)preparedCampus.visibility.includeParkedCar(car)
     const buses = createBusTraffic(terrain,next)
-    const preparedBikes = id === 'nakseongdae' ? createBikeStations(terrain,next) : undefined
+    const preparedBikes = naks?.createBikeStations(terrain,next)
     if (preparedBikes) disposePrepared.push(()=>preparedBikes.dispose())
-    const preparedStall = id === 'nakseongdae' ? createNaksBungeoppang(terrain,next) : undefined
+    const preparedStall = naks?.createNaksBungeoppang(terrain,next)
     if (preparedStall) disposePrepared.push(()=>preparedStall.dispose())
-    const preparedCart = id === 'nakseongdae' ? createNaksLiteratureCart(terrain,next,uniforms) : undefined
+    const preparedCart = naks?.createNaksLiteratureCart(terrain,next,uniforms)
     if (preparedCart) disposePrepared.push(()=>preparedCart.dispose())
 
     // Do not synchronously paint every shop when geometry wins the race
     // against decoding the preview sheet, especially on a local cache hit.
-    if(opening && preparedCampus)await Promise.race([
-      Promise.all([details.value?.previews,environmentReady]),new Promise(resolve=>setTimeout(resolve,380)),
-    ])
+    if(opening && preparedCampus){
+      // Avoid painting hundreds of signs when the compact sheet is about to
+      // arrive. Bound the wait, including on a stalled or failed connection.
+      const remaining=Math.max(380,Math.min(850,4080-performance.now()))
+      let timer=0
+      await Promise.race([
+        Promise.all([details.value?.previews,environmentReady]),
+        new Promise(resolve=>{timer=window.setTimeout(resolve,remaining)}),
+      ]).finally(()=>clearTimeout(timer))
+    }
     if(!session.isCurrent(request))return
     // Compile the street behind the camera as well as the opening view.
     // Do this after assembly so the shaders use the loaded environment.
     if(opening && preparedCampus && session.canRender && !renderer.getContext().isContextLost()){
       readiness.track('programs',Promise.all([
         renderer.compileAsync(next,camera,scene),
+        renderer.compileAsync(new Mesh(dome.geometry,preparedCampus.monumentMaterials),camera,scene),
+        renderer.compileAsync(crowd.root,camera,scene),
         preparedCampus.visibility.batches.compile(renderer,camera,scene),
         traffic.compile(renderer,camera,scene),
       ]))
@@ -1726,7 +1738,10 @@ function updatePlaneTreeDetail() {
   if (!fallback) return
   stationTrees = { kind:'loading' }
   const regionWorld=world, regionSurfaces=surfaces, terrain=geography
-  void import('./naks-plane-trees').then(({loadPlaneTrees})=>loadPlaneTrees(terrain,fallback,campus?plazaTrees:naksPlaneTrees)).then(detail=>{
+  void import('./naks-plane-trees').then(({loadPlaneTrees})=>loadPlaneTrees(
+    terrain,fallback,campus?plazaTrees:naksPlaneTrees,sceneWork,
+    ()=>world===regionWorld && surfaces===regionSurfaces && !!fallback.parent,
+  )).then(detail=>{
     if (world!==regionWorld||surfaces!==regionSurfaces) {
       detail.dispose()
       return
@@ -1736,6 +1751,7 @@ function updatePlaneTreeDetail() {
     shadows.markCasters(scene)
   }).catch(error=>{
     if (world!==regionWorld||surfaces!==regionSurfaces) return
+    if(!fallback.parent){stationTrees={kind:'idle'};return}
     stationTrees = { kind:'failed' }
     console.warn('고려대 산책 가로수 세부 모델을 불러오지 못했습니다.',error)
   })
@@ -2877,6 +2893,7 @@ let preparingStreet=false
 function frame(now: number) {
   const elapsed = previous ? now - previous : 16.7
   previous = now
+  sceneWork.begin(elapsed,startup.active)
   const dt = Math.min(elapsed*.001,.05)
   if (gameplayActivity() === 'playing' && geography) {
     prepareProjection()
@@ -3331,7 +3348,7 @@ function snapshot() {
     materials: uniforms.materialReady.value.toArray(), shadows: Boolean(uniforms.directShadows.value),
     graphics: {
       gpu:gpu?.snapshot(),memory:renderMemory.snapshot(),compression:compressedTextures.snapshot(),
-      fleet:roadTraffic?.prepared(),artwork:campus?.artwork.snapshot(),rooms:campus?.rooms.snapshot(),shops:campus?.shops.snapshot(),visibility:campus?.visibility.snapshot(),stream:stream?.snapshot(),tiles:worldTiles?.snapshot(),
+      work:sceneWork.snapshot(),fleet:roadTraffic?.prepared(),artwork:campus?.artwork.snapshot(),rooms:campus?.rooms.snapshot(),shops:campus?.shops.snapshot(),visibility:campus?.visibility.snapshot(),stream:stream?.snapshot(),tiles:worldTiles?.snapshot(),
       trees:assetPhases.trees === 'ready',vehicle:vehicle.detailed,environment:assetPhases.environment === 'ready',
       stationTrees:stationTrees.kind === 'ready' && stationTrees.detail.group.visible,
       contact:Boolean(uniforms.contactReady.value), asphaltSurface:Boolean(uniforms.detailReady.value.z),

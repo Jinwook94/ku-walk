@@ -38,7 +38,7 @@ export function shopPreviews(catalog:ShopCatalog,lifetime:AbortSignal){
     const controller=job=new AbortController()
     try{
       const signal=AbortSignal.any([controller.signal,lifetime,AbortSignal.timeout(30000)])
-      const data=await fetchPack(pack.file,signal)
+      const data=await fetchPack(pack.file,signal,'high')
       if(data.size!==pack.bytes)throw Error('Bad preview pack')
       const bytes=await new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
       if(bytes.byteLength!==length)throw Error('Invalid preview data')

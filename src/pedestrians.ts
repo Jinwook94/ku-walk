@@ -1,3 +1,5 @@
+import type {SceneWork} from './scene-work'
+import type {preloadPlan} from './render-capacity'
 import {loadWalkCache} from './ku-walk-cache'
 import type {CampusWalks} from './ku-walk-worker'
 import { createBasketball } from './ku-basketball'
@@ -14,7 +16,7 @@ import {
 } from 'three'
 import type { Geography } from './geo'
 import { createWalkLoops,onMainRoad,type WalkLoop } from './pedestrian-paths'
-import { boneMatrices,castBatches,loadPedestrianModel,loadPedestrianModels,type PedestrianAsset,type AtlasLoader,type PedestrianLighting } from './pedestrian-models'
+import { boneMatrices,castBatches,otherStudentProgram,loadPedestrianModel,loadPedestrianModels,type PedestrianAsset,type AtlasLoader,type PedestrianLighting } from './pedestrian-models'
 import { pedestrianTrip } from './traffic-rules'
 import type { SignalPlan } from './traffic-signals'
 
@@ -74,6 +76,9 @@ async function prepareWalks(geo:Geography,file?:string,entry?:Entry){
 }
 
 interface Entry {
+  work:SceneWork
+  plan:ReturnType<typeof preloadPlan>
+  mapReady:Promise<void>
   walks?:Promise<CampusWalks|null|undefined>
   start:readonly number[]
   signal:AbortSignal
@@ -147,9 +152,12 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
   const frustum=new Frustum(),projection=new Matrix4(),personBounds=new Sphere(new Vector3(),1.7)
   let clock=0,near=0,far=0,crossingPeople=0,waitingPeople=0
 
+  let alternate:ReturnType<typeof otherStudentProgram>|undefined
   let disposed=false,installed=0,failures=0,complete=false
   const cancelled=()=>disposed || staged?.signal.aborted
-  const step=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+  const build=(task:()=>void)=>staged?.work.schedule('people',()=>{
+    if(!cancelled())task()
+  },staged.signal)
   function install(i:number,asset:PedestrianAsset){
     assets[i]=asset
     if(feet && rigs && strides){
@@ -169,12 +177,17 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
       entry.outfit?.setUsage(DynamicDrawUsage)
       world.add(entry.mesh)
     }
+    if(staged && installed===0){
+      alternate=otherStudentProgram(model,lighting,batch.meshes[0].mesh.geometry)
+      world.add(alternate.mesh)
+    }
     installed++
   }
 
   function dispose(){
     if(disposed)return
     disposed=true
+    alternate?.dispose()
     terrace?.dispose()
     basketball?.dispose()
     studentShadow?.dispose()
@@ -189,11 +202,12 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
 
   async function extras(){
     if(!strides || installed!==count || cancelled())return
-    if(staged)await step()
-    if(cancelled())return
-    terrace=createJayuStudents(geo,world,assets,lighting)
-    if(staged)await step()
-    if(!cancelled())basketball=createBasketball(geo,world,assets,lighting,strides)
+    const seat=()=>{terrace=createJayuStudents(geo,world,assets,lighting)}
+    const play=()=>{basketball=createBasketball(geo,world,assets,lighting,strides)}
+    if(staged){
+      await build(seat)
+      if(!cancelled())await build(play)
+    }else{seat();play()}
   }
 
   try{
@@ -210,13 +224,18 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
         distance[person.model]=Math.min(distance[person.model],d)
       }
       const order=studentModels.map((_,i)=>i).sort((a,b)=>distance[a]-distance[b])
-      // Two independent downloads. Serialize installation even on a warm
-      // cache; atlas upload, rig construction and shader linking cost a frame.
+      // Release the remaining downloads as soon as the initial map is
+      // available. Shader preparation and the overlay need no network slot.
+      const {plan,mapReady}=staged
+      let started=0
       let tail=Promise.resolve()
       let announce!:()=>void
       const first=new Promise<void>(resolve=>{announce=resolve})
       async function load(){
         while(order.length && !cancelled()){
+          if(started-failures>=plan.people)await mapReady
+          if(cancelled() || !order.length)return
+          started++
           const i=order.shift()!
           try{
             const asset=await loadPedestrianModel(studentModels[i],compressed)
@@ -224,10 +243,12 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
               if(cancelled())return
               await warmTextures?.([asset.atlas])
               if(cancelled())return
-              install(i,asset)
-              try{warm(world,studentShadow)}
-              catch(error){console.warn('Student shader warmup unavailable',error)}
-              announce()
+              await build(()=>{
+                install(i,asset)
+                try{warm(world,studentShadow)}
+                catch(error){console.warn('Student shader warmup unavailable',error)}
+                announce()
+              })
             })
             tail=job.catch(()=>{})
             await job
@@ -237,7 +258,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
           }
         }
       }
-      const done=Promise.all([load(),load()]).then(extras).catch(error=>{
+      const done=Promise.all(Array.from({length:plan.lanes},load)).then(extras).catch(error=>{
         if(!cancelled())console.warn('Student activities unavailable',error)
       }).finally(()=>{complete=true})
       await Promise.race([first,done])
@@ -485,7 +506,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
       attachCounts()
       return footstep
     },
-    snapshot() { return {students,routes:paths.length,near,far,crossingPeople,waitingPeople,
+    snapshot() { return {preload:staged?.plan,students,routes:paths.length,near,far,crossingPeople,waitingPeople,
       models:installed,expected:count,complete,failures,
       people:paths.reduce((total,p)=>total+p.walkers.length,0)} },
     dispose,

@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import {initialView} from './world-demand'
+import {initialView,footprint,streetDistanceSquared,streetRadius} from './world-demand'
 import {digest,type WorldIndex,type WorldPack,type ArchiveRequest,type ArchiveResult} from './world-archive'
 
 const scope=self as DedicatedWorkerGlobalScope
@@ -32,20 +32,15 @@ async function read(input:ArchiveRequest) {
     // Start with the street in every direction. The same baked horizon
     // covers a cold turn while the full view and secondary passes stream in.
     const horizon=index.horizon
-    const radius=input.tablet?42:64
-    const [cx,cz]=input.start
+    const radius=input.tablet?streetRadius.tablet:streetRadius.desktop
     const hot=initialView(input.start,input.aspect,input.sun)
     let count=0
     packs=[]
     for(const pack of index.packs){
       count+=pack.bounds.length
       if(pack.boxes.length!==pack.bounds.length)throw Error('Missing world bounds')
-      const close=horizon && pack.bounds.some(([x,,z,r],i)=>{
-        const b=pack.boxes[i]
-        const dx=b?Math.max(0,b[0]-cx,cx-b[3]):Math.max(0,Math.abs(x-cx)-r)
-        const dz=b?Math.max(0,b[2]-cz,cz-b[5]):Math.max(0,Math.abs(z-cz)-r)
-        return dx*dx+dz*dz<radius**2
-      })
+      const close=horizon && pack.bounds.some((_,i)=>
+        streetDistanceSquared(input.start,footprint(pack,i))<radius**2)
       ;((horizon?close:hot(pack))?packs:remaining).push(pack)
     }
     if(!packs.length||count!==index.count)throw Error('Invalid world index')

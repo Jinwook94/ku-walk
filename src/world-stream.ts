@@ -3,7 +3,7 @@ import {Box3,Frustum,Matrix4,Sphere,Vector3,type Group,type Object3D,type Perspe
 import {footprint,secondaryView,type SunXZ} from './world-demand'
 import type {WorldPack} from './world-archive'
 import {disposeWorld} from './mesh-transfer'
-import {canPrefetchSurroundings,canPrimeTablet} from './render-capacity'
+import {canPrefetchSurroundings,canPrimeTablet,preloadPlan} from './render-capacity'
 
 type Add=(group:Group,replace:boolean)=>void
 type Load=(packs:WorldPack[],signal:AbortSignal)=>Promise<Group|{group:Group,owners:number[]}>
@@ -15,8 +15,9 @@ export const streams=new WeakMap<Group,WorldStream>()
 // a single visible tile cannot pin an entire download batch. Only packs
 // outside both the main and secondary views may leave the working set.
 export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Load,rebuild:Rebuild,readMs?:number,cacheLimit=(canPrefetchSurroundings()?96:40)*1024*1024) {
-  const warm=canPrefetchSurroundings()
-  const tablet=canPrimeTablet()
+  const plan=preloadPlan(globalThis.navigator,readMs && readMs>=50?initialBytes/readMs:undefined)
+  const warm=plan.tier!=='limited' && canPrefetchSurroundings()
+  const tablet=plan.tier!=='limited' && canPrimeTablet()
   const pending=packs.map(pack=>({pack,speculate:true,priority:Infinity,boxes:pack.bounds.map(([x,y,z,r],i)=>({
     rect:footprint(pack,i),sphere:new Sphere(new Vector3(x,y,z),r),
     box:pack.boxes[i]?new Box3().setFromArray(pack.boxes[i]!):undefined,
@@ -216,11 +217,12 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
           for(const pack of [...ahead,...surround.sort((a,b)=>a.priority-b.priority).map(c=>c.pack)]){
             batch.push(pack)
             bytes+=pack.bytes
-            if(batch.length>=(tablet?16:24) || bytes>=(tablet?2:4)*MiB)break
+            if(batch.length>=Math.min(tablet?16:24,plan.forecast*2) || bytes>=(tablet?2:4)*MiB)break
           }
           void fill(batch,true)
         }
-        else if(ahead.length && renderMemory.prefetch && raw<capacity)void fill(ahead.slice(0,turning?14:6))
+        else if(ahead.length && renderMemory.prefetch && raw<capacity && plan.tier!=='limited')
+          void fill(ahead.slice(0,turning?plan.forecast*2:plan.forecast))
       }
       // The baked horizon covers the scene while closer packets arrive.
       // A missing street underfoot still blocks a teleport, never a turn.
@@ -228,7 +230,7 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
         ({box,sphere})=>(box??sphere).distanceToPoint(camera.position)<32)))
       return !blocked
     },
-    snapshot:()=>({initialBytes,bytes,raw,cacheLimit,recycled,remaining:pending.length,busy,blocked,failed}),
+    snapshot:()=>({preload:plan.tier,initialBytes,bytes,raw,cacheLimit,recycled,remaining:pending.length,busy,blocked,failed}),
     dispose(){
       lifetime.abort()
       retained.clear()

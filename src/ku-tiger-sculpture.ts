@@ -163,15 +163,21 @@ export function carveTiger(granite:MeshStandardMaterial){
   return {tiger,figures}
 }
 
-export function addKuTigerSculpture(geo:Geography,world:Group,prepared?:ReturnType<typeof carveTiger>) {
+export function tigerMaterials(){
+  const coats=globeMaps()
+  const granite=graniteMaterial()
+  const earthMaterial=new MeshStandardMaterial({map:coats,bumpMap:coats,bumpScale:.014,roughness:.96})
+  return {granite,earthMaterial,dispose(){
+    for(const asset of [granite,earthMaterial,coats])asset.dispose()
+  }}
+}
+
+export function addKuTigerSculpture(geo:Geography,world:Group,{granite,earthMaterial}:ReturnType<typeof tigerMaterials>,prepared?:ReturnType<typeof carveTiger>) {
   const group=new Group()
   group.name='Korea University granite tiger statue'
   group.position.set(tigerCenter[0],tigerCourtLevel((x,z)=>geo.meshHeight(x,z)),tigerCenter[1])
   group.rotation.y=tigerYaw
   world.add(group)
-  const coats=globeMaps()
-  const granite=graniteMaterial()
-  const earthMaterial=new MeshStandardMaterial({map:coats,bumpMap:coats,bumpScale:.014,roughness:.96})
   const earth=new SphereGeometry(1.20,64,44).scale(1,1.03,1)
   const globe=new Mesh(earth,earthMaterial)
   globe.position.set(.38,1.89,0)
@@ -183,6 +189,6 @@ export function addKuTigerSculpture(geo:Geography,world:Group,prepared?:ReturnTy
   }
   return {dispose(){
     group.removeFromParent()
-    for (const asset of [earth,tiger,figures,earthMaterial,granite,coats]) asset.dispose()
+    for (const asset of [earth,tiger,figures]) asset.dispose()
   }}
 }

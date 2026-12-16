@@ -28,7 +28,8 @@ async function cached() {
 async function bake(vite,staging) {
   const {Geography}=await vite.ssrLoadModule('/src/geo.ts')
   const {buildMeshes}=await vite.ssrLoadModule('/src/meshes.ts')
-  const {initialView}=await vite.ssrLoadModule('/src/world-demand.ts')
+  const {entryCameras}=await vite.ssrLoadModule('/src/ku-entry-cameras.ts')
+  const {initialView,streetRadius,streetDistanceSquared,footprint}=await vite.ssrLoadModule('/src/world-demand.ts')
   const {anamStart}=await vite.ssrLoadModule('/src/ku-anam-exit2-layout.ts')
   const {campusGateCamera}=await vite.ssrLoadModule('/src/ku-campus-layout.ts')
   const {presets}=await vite.ssrLoadModule('/src/lighting-presets.ts')
@@ -59,7 +60,15 @@ async function bake(vite,staging) {
       const selection={pass,bounds:[part.instanceBounds??part.bounds],boxes:[part.box??null]}
       const views=entries.reduce((mask,visible)=>mask*2+Number(visible(selection)),0)
       const cellSize=r>85?192:96
-      const key=views ? pass+':entry:'+views : [pass,cellSize,Math.floor(x/cellSize),Math.floor(z/cellSize)].join(':')
+      // Preserve order and one copy per part. Separate the two pinned
+      // rings from the rest of the map, even for identical view masks.
+      const rect=footprint(selection,0)
+      const ring=Object.values(entryCameras).map(start=>{
+        const d=streetDistanceSquared(start,rect)
+        return d<streetRadius.tablet**2?2:d<streetRadius.desktop**2?1:0
+      }).join('')
+      const location=views ? 'entry:'+views : [cellSize,Math.floor(x/cellSize),Math.floor(z/cellSize)].join(':')
+      const key=[pass,location,ring].join(':')
       let items=cells.get(key)
       if(!items)cells.set(key,items=[])
       if(!part.instances){

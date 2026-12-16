@@ -2,6 +2,7 @@ import { MeshLambertMaterial } from 'three'
 import { addPlazaSeats } from './ku-plaza-garden'
 import { addFutureBanner } from './ku-future-banner'
 import {loadCarvings} from './ku-carvings'
+import type {SceneWork} from './scene-work'
 import {campusRooms} from './ku-room-stream'
 import {campusArtwork} from './ku-artwork'
 import {combineFixtures} from './ku-fixture-batches'
@@ -38,8 +39,8 @@ import { addUniStore } from './ku-unistore'
 import { addGateWarning } from './ku-gate-warning'
 import { gatePairedLamps } from './ku-gate-forecourt'
 import { drawKuMainGate } from './ku-main-gate'
-import { addInclineLandmarks } from './ku-incline-landmarks'
-import { addKuTigerSculpture } from './ku-tiger-sculpture'
+import { addInclineLandmarks,inclineMaterials } from './ku-incline-landmarks'
+import { addKuTigerSculpture,tigerMaterials } from './ku-tiger-sculpture'
 import { addKuMonumentInscription,addPoemTitle } from './ku-monument-inscription'
 import { addCampusCcl } from './ku-ccl'
 import { addCampusBake } from './ku-bake'
@@ -96,7 +97,7 @@ function tileTexture(size: number, base: string, seam: string, variation: number
   return map
 }
 
-export function createKuCampus(geo: Geography, world: Group, assets?:PreparedShops) {
+export function createKuCampus(geo: Geography, world: Group, assets?:PreparedShops,work?:SceneWork) {
   const lifetime=new AbortController()
   const carvings=loadCarvings(lifetime.signal)
   const street=new Group()
@@ -141,24 +142,38 @@ export function createKuCampus(geo: Geography, world: Group, assets?:PreparedSho
     const start=performance.now()
     while(deferred.length){
       const next=deferred[deferred.length-1],distance=next.box.distanceToPoint(eye)
-      if(distance>104*zoom || (distance>36*zoom && performance.now()-start>2))break
+      const urgent=distance<=36*(Number.isFinite(zoom)?zoom:1)
+      if(distance>104*zoom || (!urgent && (work ? !work.available : performance.now()-start>2)))break
       deferred.pop()
-      const run=beginShopRun(root,seeds,next.first)
-      streetResources.push(next.build(root))
-      if(run.index!==next.end)console.warn('Street artwork changed',next.first,next.end,run.index)
+      const build=()=>{
+        const run=beginShopRun(root,seeds,next.first)
+        streetResources.push(next.build(root))
+        if(run.index!==next.end)console.warn('Street artwork changed',next.first,next.end,run.index)
+      }
+      if(work)work.run('buildings',build)
+      else build()
     }
     if(!root.children.length)return
-    street.add(root)
-    shops.attach(root)
-    streetResources.push({dispose:combineFixtures(root)})
-    visibility.includeStreet(root)
-    artwork.bind(root)
+    const attach=()=>{
+      street.add(root)
+      shops.attach(root)
+      streetResources.push({dispose:combineFixtures(root)})
+      visibility.includeStreet(root)
+      artwork.bind(root)
+    }
+    if(work)work.run('buildings',attach)
+    else attach()
   }
+  // Link the actual relief, granite and sign materials with the street
+  // even when the low-priority carving geometry is still in flight.
+  const tiger=tigerMaterials(),incline=inclineMaterials()
+  const monumentMaterials=[tiger.granite,tiger.earthMaterial,incline.material,incline.paint,incline.backing]
+  streetResources.push(tiger,incline)
   const monuments=new Group()
   world.add(monuments)
   void carvings.then(prepared=>{
     if(lifetime.signal.aborted)return
-    streetResources.push(addKuTigerSculpture(geo,monuments,prepared),addInclineLandmarks(geo,monuments,prepared?.stone))
+    streetResources.push(addKuTigerSculpture(geo,monuments,tiger,prepared),addInclineLandmarks(geo,monuments,incline,prepared?.stone))
     visibility.includeCampus(monuments)
     artwork.bind(monuments,true,true)
   })
@@ -171,7 +186,7 @@ export function createKuCampus(geo: Geography, world: Group, assets?:PreparedSho
     const detach=visibility.includeCampus(group)
     const unbind=artwork.bind(group,true,true)
     return ()=>{unbind();detach()}
-  })
+  },work)
   const ensure=()=>{
     if(!campus){
       campus=createCampusDetail(geo,detail,rooms)
@@ -183,7 +198,7 @@ export function createKuCampus(geo: Geography, world: Group, assets?:PreparedSho
     return campus
   }
   return {
-    shops,visibility,artwork,rooms,
+    shops,visibility,artwork,rooms,monumentMaterials,
     prepareEntry([x,z]:readonly number[]){
       const eye=new Vector3(x,25,z)
       prepareStreet(eye,1)

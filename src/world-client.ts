@@ -4,15 +4,14 @@ import {preloadShops} from './ku-shop-catalog'
 import {presets} from './lighting-presets'
 import type {ArchiveRequest,ArchiveResult} from './world-archive'
 import type {WorldBuildStage} from './world'
-import {campusGateCamera} from './ku-campus-layout'
-import {anamStart} from './ku-anam-exit2-layout'
+import {entryCamera} from './ku-entry-cameras'
 import {defaultRegion,findRegion} from './regions'
 
 type Lighting=keyof typeof presets
 type WorldProgress=(stage:WorldBuildStage)=>void
 
 // The initial archive can be downloaded while the main Three.js bundle is
-// parsed. Only speculate on the known default camera. A region request takes
+// parsed. Only speculate on the known entry cameras. A region request takes
 // ownership once, forwarding its abort signal and live progress.
 type Early={start:readonly number[],lighting:Lighting,controller:AbortController,progress?:WorldProgress,result:ReturnType<typeof requestWorld>}
 let early:Early|undefined
@@ -29,9 +28,10 @@ export async function fetchSurvey(id:string,signal:AbortSignal) {
 }
 export function preloadDefaultWorld(params:URLSearchParams,lighting:Lighting) {
   const view=params.get('view')
-  if(view ? view!=='anam-exit2' && view!=='ku-main-gate' : (findRegion(params.get('region'))??defaultRegion)!=='korea-university')return
+  if(!view && (findRegion(params.get('region'))??defaultRegion)!=='korea-university')return
+  const start=entryCamera(view || 'ku-main-gate')
+  if(!start)return
   survey=fetch(import.meta.env.BASE_URL+'world/korea-university.json').catch(()=>undefined)
-  const start=view==='anam-exit2'?anamStart:campusGateCamera
   const controller=new AbortController()
   const entry:Early={start,lighting,controller,result:requestWorld(start,controller.signal,lighting,stage=>entry.progress?.(stage))}
   early=entry

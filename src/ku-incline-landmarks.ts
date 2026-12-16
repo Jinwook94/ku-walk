@@ -100,12 +100,21 @@ export function inclineTigerGeometry(material:MeshStandardMaterial){
   return stone
 }
 
-export function addInclineLandmarks(geo:Geography,world:Group,prepared?:ReturnType<typeof inclineTigerGeometry>){
+export function inclineMaterials(){
+  const material=graniteMaterial('#726f67')
+  material.vertexColors=true
+  const map=rulesTexture()
+  const paint=new MeshStandardMaterial({map,alphaTest:.5,roughness:.83})
+  const backing=new MeshStandardMaterial({color:'#6a6461',side:BackSide,alphaMap:map,alphaTest:.05})
+  return {material,paint,backing,dispose(){
+    for(const asset of [material,map,paint,backing])asset.dispose()
+  }}
+}
+
+export function addInclineLandmarks(geo:Geography,world:Group,{material,paint,backing}:ReturnType<typeof inclineMaterials>,prepared?:ReturnType<typeof inclineTigerGeometry>){
   const ground=(x:number,z:number)=>geo.meshHeight(x,z)
   const [x,z]=inclinePoint(0,0),[a,b]=inclinePoint(-1,0)
   const yaw=Math.atan2(a-x,b-z)
-  const material=graniteMaterial('#726f67')
-  material.vertexColors=true
   const stone=prepared??inclineTigerGeometry(material)
   const tiger=new Mesh(stone,material)
   const d=exitOneIncline.half
@@ -113,15 +122,12 @@ export function addInclineLandmarks(geo:Geography,world:Group,prepared?:ReturnTy
   tiger.position.set(u,inclineY(3.31,d,ground)+.91,v)
   tiger.rotation.y=yaw
   tiger.castShadow=tiger.receiveShadow=true
-  const map=rulesTexture()
-  const paint=new MeshStandardMaterial({map,alphaTest:.5,roughness:.83})
   const panel=new PlaneGeometry(1.075,.956)
   const rules=new Mesh(panel,paint)
   const [px,pz]=inclinePoint(2.99,4.18)
   rules.position.set(px,inclineY(3.04,4.18,ground)+.666,pz)
   rules.rotation.set(-.15,yaw,0,'YXZ')
   rules.castShadow=rules.receiveShadow=true
-  const backing=new MeshStandardMaterial({color:'#6a6461',side:BackSide,alphaMap:map,alphaTest:.05})
   const rear=new Mesh(panel,backing)
   rear.position.copy(rules.position)
   rear.rotation.copy(rules.rotation)
@@ -129,6 +135,6 @@ export function addInclineLandmarks(geo:Geography,world:Group,prepared?:ReturnTy
   world.add(tiger,rules,rear)
   return {dispose(){
     world.remove(tiger,rules,rear)
-    for(const asset of [material,stone,map,paint,backing,panel])asset.dispose()
+    for(const asset of [stone,panel])asset.dispose()
   }}
 }

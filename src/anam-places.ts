@@ -1,3 +1,4 @@
+import {entryCameras} from './ku-entry-cameras'
 import {linkView,linkFloor,monument as nobelMonument,eastFence,eastNotices,noticeWidth} from './ku-sci-f-layout'
 import {momFloor,pigFloor,dongFloor} from './ku-27-mom-layout'
 import {quanFloor} from './ku-27-dining-layout'
@@ -114,7 +115,7 @@ export function scienceObservations(review=false) {
 
 // Pin the landmark itself on the map, even when its full facade is best
 // seen from across a courtyard. Survey and entrance links stay independent.
-function sciencePlace(title:string,landmark:[number,number],camera:[number,number,number],pitch:number,zoom:number) {
+function sciencePlace(title:string,landmark:[number,number],camera:readonly [number,number,number],pitch:number,zoom:number) {
   return {region:'korea-university' as const,title,landmark,camera,pitch,zoom}
 }
 
@@ -122,7 +123,7 @@ const boardCenter=eastNotices[1]+noticeWidth/2
 export const sciencePlaces = {
   'ku-sci-life-east': sciencePlace('생명과학관 동관',[-662.5,462.3],[-687,503,2.562],-.198,.711),
   'ku-sci-life-west': sciencePlace('생명과학관 서관',[-805,464],[-822.75,510.88,2.931],-.213,.91),
-  'ku-sci-hana-square': sciencePlace('하나스퀘어',[-824,524],[-850.81,555.11,2.257],.006,1.13),
+  'ku-sci-hana-square': sciencePlace('하나스퀘어',[-824,524],entryCameras['ku-sci-hana-square'],.006,1.13),
   'ku-sci-library': sciencePlace('과학도서관',[-798,554],[-842.6,502.6,.659],-.157,.774),
   'ku-sci-asan': sciencePlace('아산이학관',[-885,515],[-855,547,-2.465],-.234,.665),
 
@@ -465,7 +466,7 @@ export const anamObservations = {
   'ku-hall-wing': {region:'korea-university',camera:rearHallView(14.3,198.7,16.0,207.76),title:'본관 동쪽 날개 · 아치창',pitch:-.4} as const,
   'ku-hall-west-view': {region:'korea-university',camera:rearHallView(-14.8,185.9,-5.7,207.8),title:'본관 서쪽에서 본 중앙탑',pitch:-.297} as const,
   'ku-hall-tower': {region:'korea-university',camera:rearHallView(-10.5,184,mainHallTowerU,207),title:'본관 · 중앙탑과 소나무',pitch:-.33} as const,
-  'ku-main-hall-front': {region:'korea-university',camera:[-251.37,50.21,-2.1855],title:'고려대학교 본관',pitch:-.0942} as const,
+  'ku-main-hall-front': {region:'korea-university',camera:entryCameras['ku-main-hall-front'],title:'고려대학교 본관',pitch:-.0942} as const,
   'ku-main-hall-portal': {region:'korea-university',camera:[-273.7,33.8,-2.29],title:'본관 정면 현관',pitch:-.31} as const,
   'ku-rear-six': {region:'korea-university',camera:rearSixView(18.15,-6.15,8.30,-.20),title:'고려대로27길 6 · 빽다방과 고대스튜디오',pitch:-.10} as const,
   'ku-rear-six-parking': {region:'korea-university',camera:rearSixView(16.83,-5.24,16.07,3.05),title:'고려대로27길 6 · 우리은행 옆 주차면',pitch:.17} as const,
@@ -713,7 +714,7 @@ export const anamObservations = {
   'chamsari-corner': {region:'korea-university',camera:[-546.1,407.25,.815],title:'참살이길 · 춘리마라탕',pitch:-.34} as const,
   'chamsari-seven': {region:'korea-university',camera:[-539.1,408.52,0],title:'세븐일레븐 · 입구',pitch:-.08} as const,
   'chamsari-pub': {region:'korea-university',camera:[-544.92,420.03,Math.PI/2],title:'별난주점 · 입구',pitch:-.13} as const,
-  'chamsari-gil': {region:'korea-university',camera:[-546.847,386.807,-.04],title:'참살이길 입구',pitch:.06} as const,
+  'chamsari-gil': {region:'korea-university',camera:entryCameras['chamsari-gil'],title:'참살이길 입구',pitch:.06} as const,
   'chamsari-shops': streetView(127.029467,37.58403,127.0294129,37.5852762,'참살이길 · 상점가'),
   'chamsari-orinaldak': streetView(127.0294755,37.584092,127.0295663,37.584087,'오리날닭'),
   'chamsari-anam-five-way': streetView(127.0295113,37.5830344,127.0295256,37.5826834,'참살이길 · 안암오거리'),

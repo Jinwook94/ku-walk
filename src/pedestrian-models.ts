@@ -528,6 +528,21 @@ function pedestrianMaterial(asset:Asset,lighting:PedestrianLighting) {
   return material
 }
 
+// Both student outfits use the same instanced attributes. Link the other
+// fragment program with the first outfit, before its own atlas is requested.
+// A zero-capacity mesh borrows the geometry and never enters a draw list.
+export function otherStudentProgram(asset:Asset,lighting:PedestrianLighting,geometry:BufferGeometry){
+  const jacketTile=asset.jacketTile===undefined?0:undefined
+  const material=pedestrianMaterial({...asset,jacketTile},lighting)
+  const mesh=new InstancedMesh(geometry,material,0)
+  mesh.visible=false
+  return {mesh,dispose(){
+    mesh.removeFromParent()
+    mesh.dispose()
+    material.dispose()
+  }}
+}
+
 export function castBatches(asset:Asset,capacity:number,lighting:PedestrianLighting) {
   const material=pedestrianMaterial(asset,lighting)
   const meshes=[asset.near,asset.far].map((index,lod)=>{

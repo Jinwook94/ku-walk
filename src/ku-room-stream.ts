@@ -1,3 +1,4 @@
+import type {SceneWork} from './scene-work'
 import {Group} from 'three'
 import {campusLocal,campusWorld,campusYaw,type CampusRect} from './ku-campus-layout'
 import {partitionFloorBoxes} from './ku-floor-boxes'
@@ -13,7 +14,7 @@ type Room={
 
 // Only visual fittings are streamed. Doors, stairs, floor heights, collision
 // and moving lifts are owned by their original, synchronous route controllers.
-export function campusRooms(parent:Group,bind:(group:Group)=>()=>void){
+export function campusRooms(parent:Group,bind:(group:Group)=>()=>void,work?:SceneWork){
   const rooms:Room[]=[]
   let opened=0,closed=0
   function mount(room:Room){
@@ -45,7 +46,7 @@ export function campusRooms(parent:Group,bind:(group:Group)=>()=>void){
       const [u,v]=campusLocal(x,z)
       // Keep the next room ready across open doors. Separate enter and
       // leave thresholds on both axes stop repeated rebuilds at landings.
-      const enter:Room[]=[]
+      const enter:{room:Room,distance:number}[]=[]
       for(const room of rooms){
         const [left,front,right,back]=room.rect
         const dx=Math.max(0,left-u,u-right),dz=Math.max(0,front-v,v-back)
@@ -56,10 +57,16 @@ export function campusRooms(parent:Group,bind:(group:Group)=>()=>void){
           (v< -5 || y>room.high+(room.release?1.2:.5))
         const radius=room.release?(renderMemory.level?60:80):45
         if(above || dx*dx+dz*dz>radius*radius || vertical>(room.release?8:4))room.release?.()
-        else if(!room.release)enter.push(room)
+        else if(!room.release)enter.push({room,distance:Math.hypot(dx,dz,vertical)})
       }
       // Evict the previous building before allocating a jump destination.
-      for(const room of enter)mount(room)
+      // Recompute this queue from the current pose every frame. A jump can
+      // discard optional work but must render the destination immediately.
+      for(const {room,distance} of enter.sort((a,b)=>a.distance-b.distance)){
+        if(work && distance>12 && !work.available)break
+        if(work)work.run('buildings',()=>mount(room))
+        else mount(room)
+      }
     },
     dispose(){for(const room of rooms)room.release?.()},
     snapshot:()=>({total:rooms.length,active:rooms.filter(r=>r.release).map(r=>r.name),opened,closed}),
