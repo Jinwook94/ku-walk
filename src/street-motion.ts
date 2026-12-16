@@ -195,6 +195,32 @@ export class StreetMotion {
     if (this.heightAt(x,z,angle,previous,mode)!==undefined) return previous
   }
 
+  placeNearby({x,y,z,angle}:StreetPose,mode:TravelMode) {
+    const here=this.place(x,z,y,angle,mode)
+    if (here) return {...here,angle}
+    for (const radius of [1,2,3]) {
+      for (let step=0;step<8;step++) {
+        const direction=step*Math.PI/4
+        const position=this.place(x+Math.sin(direction)*radius,z+Math.cos(direction)*radius,y,angle,mode)
+        if (position) return {...position,angle}
+      }
+    }
+  }
+
+  placeOnRoad(x:number,z:number,heading:number) {
+    // A road centreline can cross bollards or a pedestrian-only plaza. Try
+    // successive segments in distance order, testing the actual car footprint.
+    for (const hit of this.geo.driveRoadsByDistance(x,z)) {
+      const {angle,road}=hit.segment
+      const facing=road[4] || Math.cos(angle-heading)>=0 ? angle : angle+Math.PI
+      const position=this.place(hit.x,hit.z,hit.y,facing,'drive')
+      if (!position) continue
+      // Leave room to pull away, even at a dead end or a road barrier.
+      if (this.heightAt(hit.x+Math.sin(facing),hit.z+Math.cos(facing),facing,position,'drive')!==undefined)
+        return {...position,angle:facing}
+    }
+  }
+
   private crossesSoftSurface({x,y,z,angle}:StreetPose) {
     const dx=Math.sin(angle),dz=Math.cos(angle)
     for (const offset of [-diskOffset,0,diskOffset]) {

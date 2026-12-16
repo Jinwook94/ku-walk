@@ -8,7 +8,7 @@
 | 지역 | 대기 → 로딩 → 완료 또는 실패. 다음 요청이 이전 요청을 취소합니다. 실패하면 마지막으로 열린 지역을 표시하고, 재시도할 때 요청했던 목적지를 복원합니다. | [ride-session.ts](../src/ride-session.ts), [world.ts](../src/world.ts) |
 | 그래픽 | 시작 → 준비 또는 사용 불가. 컨텍스트 손실 시 복구 대기로 전이하고, 복구 이벤트가 오면 지역 상태에 해당하는 화면을 다시 표시합니다. | [ride-session.ts](../src/ride-session.ts), [main.ts](../src/main.ts) |
 | 시뮬레이션 일시정지 | 그래픽 복구, 배경 탭, 전체 지도 열림 순으로 평가합니다. 플레이 가능 상태에서만 이동, 환경 애니메이션, 프레임 렌더를 진행합니다. | [main.ts](../src/main.ts) |
-| 이동·카메라 | 운전, 도보, 비행을 전환할 때 해당 모드에 맞는 좌표를 구합니다. 장면 바로가기는 목적지의 도보 시점을 사용합니다. 카메라는 이동 직후 재배치한 뒤 추적합니다. | [main.ts](../src/main.ts), [street-motion.ts](../src/street-motion.ts) |
+| 이동·카메라 | 장면 바로가기는 목적지의 도보 시점을 사용합니다. 운전으로 전환할 때 반경 3m 안에 차를 놓을 수 없거나 중앙광장 지하 출입구 계단에 있으면 가까운 차도에서 출발할 수 있는 자리를 찾습니다. 카메라는 이동 직후 재배치한 뒤 추적합니다. | [main.ts](../src/main.ts), [street-motion.ts](../src/street-motion.ts), [geo.ts](../src/geo.ts) |
 | 시간대 | 낮 → 노을 → 밤 → 낮으로 순환하며 조명과 반사 캐시를 갱신합니다. | [main.ts](../src/main.ts) |
 | 지하철 위치 | 지상 → 층 또는 엘리베이터 → 새 층 또는 지상. 층 이동과 엘리베이터 탑승 중 지상 복귀 좌표 하나를 공유합니다. 낙성대 계단을 걸어서 넘는 경우에는 지상과 실내 좌표계를 변환합니다. | [metro-navigation.ts](../src/metro-navigation.ts), [naks-access-layout.ts](../src/naks-access-layout.ts) |
 | 통로 요청 | 대기 → 입장, 계단 또는 엘리베이터 준비 → 성공, 취소 또는 실패. 지상·지역 전환이나 그래픽 손실로 취소된 요청은 뒤늦게 완료되어도 현재 위치와 버튼 상태를 바꿀 수 없습니다. | [metro-navigation.ts](../src/metro-navigation.ts), [main.ts](../src/main.ts) |
@@ -33,3 +33,5 @@
 `window.__KU_WALK__.snapshot()`은 현재 지역, 위치, 층, 프레임, 오디오 필드와 함께 `state`를 반환합니다. `state.region`, `state.overlay`, `state.metro`, `state.input`으로 다음 행동이 가능한지 확인할 수 있고, `state.assets`에서 느린 자산과 실패한 자산을 확인할 수 있습니다. 이 함수는 게임 상태를 변경하지 않습니다.
 
 `npm run verify:state`로 최신 요청 우선, 컨텍스트 복구, 취소 후 재시도, 지상 복귀, 자동 해상도 샘플링과 교통수단 시간 경계를 검증합니다.
+
+로컬 서버를 실행한 뒤 `npm run verify:drive -- http://127.0.0.1:5173/`로 장소 선택 후 운전 버튼과 숫자 키를 통한 전환, 차량 출발을 검증합니다.

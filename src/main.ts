@@ -1685,7 +1685,7 @@ function updatePlaneTreeDetail() {
 
 function changeMode(target: Mode) {
   if (mode === target || lyceumRide || libraryLiftRide) return
-  if (campusSection && target==='drive') return
+  if (campusSection && campusSection!==campusStairSection && target==='drive') return
   const indoors=!!navigation.room || !!campusSection
   leaveMetro()
   const previous = mode
@@ -1708,20 +1708,19 @@ function changeMode(target: Mode) {
   } else if (geography && streetMotion) {
     const {x,y,z}=pose
     const angle=flying ? heading : pose.angle
-    let position=streetMotion.place(x,z,y,angle,target)
-    // Find room to enter the vehicle without pulling it onto a road.
-    for (const radius of [1,2,3]) {
-      if (position) break
-      for (let step=0;step<8 && !position;step++) {
-        const direction=step*Math.PI/4
-        position=streetMotion.place(x+Math.sin(direction)*radius,z+Math.cos(direction)*radius,y,angle,target)
-      }
-    }
-    if (!position && previous==='fly') {
+    // Keep the current view where the vehicle fits. From a plaza stairway
+    // go directly to the street, never onto the surface above the stairs.
+    let position=campusSection ? undefined : streetMotion.placeNearby({x,y,z,angle},target)
+    if (!position && target==='drive') {
+      position=streetMotion.placeOnRoad(x,z,angle)
+      animate=false
+    } else if (!position && previous==='fly') {
       const road=geography.nearest(x,z,true)
-      if (road) position=streetMotion.place(road.x,road.z,road.y,angle,target)
+      const landing=road && streetMotion.place(road.x,road.z,road.y,angle,target)
+      if (landing) position={...landing,angle}
     }
     if (!position) return
+    campusSection=''
     Object.assign(pose,position)
     // A distant fallback street is a relocation, not a clear descent path.
     if(animate && (Math.hypot(x-pose.x,z-pose.z)>3 || geography.flightRoof(pose.x,pose.z,pose.y+2)>pose.y+2))animate=false
@@ -1729,7 +1728,7 @@ function changeMode(target: Mode) {
   setMode(target)
   if(!flying || !geography)return
   manualFlight=target==='fly'
-  pose.angle=heading
+  if(manualFlight)pose.angle=heading
   if(animate){
     const altitude=pose.y
     const endY=altitude+(manualFlight?0:target==='walk'?1.72:3.36)

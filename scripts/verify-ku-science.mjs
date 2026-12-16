@@ -65,6 +65,21 @@ test('science menu starts face the landmark with room to walk forward',()=>{
   }
 })
 
+test('pedestrian plaza views keep cars outside the square and reach a usable road',()=>{
+  for(const id of ['ku-sci-asan','ku-sci-hana-square','ku-sci-life-west']){
+    const [x,z,angle]=sciencePlaces[id].camera
+    const start=at(x,z,angle)
+    assert.ok(start,id)
+    assert.equal(motion.placeNearby({...start,angle},'drive'),undefined,id)
+    const car=motion.placeOnRoad(x,z,angle)
+    assert.ok(car && Math.hypot(car.x-x,car.z-z)<35,id)
+    const hit=geo.nearest(car.x,car.z,true)
+    assert.ok(hit && hit.distance<.01,id)
+    assert.ok(motion.place(car.x,car.z,car.y,car.angle,'drive'),id)
+    assert.ok(motion.move(car,4,0,'drive').travelled>3.99,id)
+  }
+})
+
 test('one industry building in both render and collision input',()=>{
   const source=data.buildings.filter(b=>b[4]==='산학관')
   assert.equal(source.length,2)

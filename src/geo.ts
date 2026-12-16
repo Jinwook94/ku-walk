@@ -423,6 +423,10 @@ export interface RoadHit {
   distance: number
 }
 
+function roadFraction(segment:RoadSegment,x:number,z:number) {
+  return limit(((x-segment.ax)*segment.dx+(z-segment.az)*segment.dz)/(segment.length*segment.length),0,1)
+}
+
 interface BuildingObstacle {
   rearSix?:boolean
   juniper?:boolean
@@ -1531,18 +1535,40 @@ export class Geography {
     }
   }
 
+  private roadHeight(segment:RoadSegment,t:number) {
+    return segment.road[3]
+      ? segment.ay+(segment.by-segment.ay)*t
+      : this.meshHeight(segment.ax+segment.dx*t,segment.az+segment.dz*t)+.11
+  }
+
+  // Only expand the search when none of the closer segments can take a car.
+  *driveRoadsByDistance(x:number,z:number) {
+    const [left,top,right,bottom]=this.data.bounds
+    const span=Math.hypot(right-left,bottom-top)
+    for (let inner=0,outer=48;inner<=span;inner=outer,outer*=2) {
+      const hits:RoadHit[]=[]
+      for (const segment of this.roadGrid.candidates([x-outer,z-outer,x+outer,z+outer])) {
+        if (segment.road[0]>5) continue
+        const t=roadFraction(segment,x,z)
+        const px=segment.ax+segment.dx*t,pz=segment.az+segment.dz*t
+        const distance=Math.hypot(px-x,pz-z)
+        if (distance<inner || distance>=outer) continue
+        hits.push({segment,x:px,z:pz,y:this.roadHeight(segment,t),distance})
+      }
+      yield* hits.sort((a,b)=>a.distance-b.distance)
+    }
+  }
+
   nearest(x: number, z: number, drive: boolean, elevation?: number): RoadHit | undefined {
     const bucket = this.roadGrid.at(x, z)
     if (!bucket) return
     let best: RoadSegment | undefined, bestD = Infinity, bestT = 0, bestY = 0, score = Infinity
     for (const segment of bucket) {
       if (drive && segment.road[0] > 5) continue
-      const t = limit(((x - segment.ax) * segment.dx + (z - segment.az) * segment.dz) / (segment.length * segment.length), 0, 1)
+      const t = roadFraction(segment,x,z)
       const dx = x - segment.ax - segment.dx * t, dz = z - segment.az - segment.dz * t
       const distance = dx * dx + dz * dz
-      const y = segment.road[3]
-        ? segment.ay + (segment.by - segment.ay) * t
-        : this.meshHeight(segment.ax+segment.dx*t,segment.az+segment.dz*t)+.11
+      const y = this.roadHeight(segment,t)
       const dy = elevation === undefined ? 0 : Math.abs(y - elevation)
       const cost = distance + Math.max(0, dy - 1.6) ** 2 * (segment.road[3] ? 1.2 : .5)
       if (cost < score) {
