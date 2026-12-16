@@ -76,20 +76,29 @@ export class StudentShadow {
   private readonly target=new WebGLRenderTarget(size,size,{depthTexture:this.depth,stencilBuffer:false})
   private readonly scene=new Scene()
   private readonly camera=new OrthographicCamera(-radius,radius,radius,-radius,.1,100)
-  private readonly casters:ReturnType<typeof caster>[]
+  private readonly casters=new Map<number,ReturnType<typeof caster>>()
 
-  constructor(assets:PedestrianAsset[],capacity:number){
+  constructor(assets:PedestrianAsset[],private readonly capacity:number){
     this.depth.minFilter=this.depth.magFilter=NearestFilter
-    this.casters=assets.map(asset=>caster(asset,capacity))
-    for(const {mesh} of this.casters)this.scene.add(mesh)
+    assets.forEach((asset,i)=>this.install(i,asset))
+  }
+
+  install(model:number,asset:PedestrianAsset){
+    const entry=caster(asset,this.capacity)
+    this.casters.set(model,entry)
+    this.scene.add(entry.mesh)
+  }
+
+  compile(renderer:WebGLRenderer){
+    renderer.compile(this.scene,this.camera)
   }
 
   reset(){
-    for(const {mesh} of this.casters)mesh.count=0
+    for(const {mesh} of this.casters.values())mesh.count=0
   }
 
   add(model:number,matrix:Matrix4,frame:number,outfit:StudentOutfit,head:number){
-    const {mesh,poses}=this.casters[model]
+    const {mesh,poses}=this.casters.get(model)!
     if(mesh.count===poses.count)return
     const slot=mesh.count++
     mesh.setMatrixAt(slot,matrix)
@@ -98,7 +107,7 @@ export class StudentShadow {
 
   render(renderer:WebGLRenderer,sun:Vector3,x:number,y:number,z:number){
     let count=0
-    for(const {mesh,poses} of this.casters){
+    for(const {mesh,poses} of this.casters.values()){
       mesh.visible=mesh.count>0
       if(!mesh.visible)continue
       mesh.instanceMatrix.needsUpdate=poses.needsUpdate=true
@@ -127,7 +136,7 @@ export class StudentShadow {
   }
 
   dispose(){
-    for(const {mesh} of this.casters){
+    for(const {mesh} of this.casters.values()){
       mesh.geometry.dispose()
       mesh.material.dispose()
       mesh.dispose()

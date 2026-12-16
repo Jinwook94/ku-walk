@@ -1024,6 +1024,7 @@ type Pedestrians =
   | { kind:'idle' | 'loading' | 'failed' }
   | { kind:'ready'; group:Awaited<ReturnType<typeof import('./pedestrians').createPedestrians>> }
 let pedestrians: Pedestrians = {kind:'idle'}
+let cancelCrowd:(()=>void)|undefined
 let entry=startupReadiness()
 let bungeoppang: ReturnType<typeof createNaksBungeoppang> | undefined
 let literatureCart: ReturnType<typeof createNaksLiteratureCart> | undefined
@@ -1363,6 +1364,41 @@ function attachSurfacePack(group:Group,replace:boolean) {
   }
 }
 
+// Build in a detached group. The region owns it both before and after
+// publication, including a failed/replaced load with an outstanding worker.
+function prepareCrowd(terrain:Geography,traffic:ReturnType<typeof createTraffic>,start:readonly number[],
+                      shops:ReturnType<typeof prepareShops>|undefined,signal:AbortSignal){
+  const root=new Group()
+  const controller=new AbortController()
+  const lifetime=AbortSignal.any([controller.signal,signal])
+  const cancel=()=>controller.abort()
+  const ready=Promise.all([import('./pedestrians'),shops]).then(([{createPedestrians},art])=>{
+    lifetime.throwIfAborted()
+    return createPedestrians(terrain,root,uniforms,traffic.signalPlan,traffic.signalTime,async atlases=>{
+      await Promise.allSettled(atlases.map(({image})=>image instanceof HTMLImageElement && image.decode()))
+      for(const atlas of atlases){
+        await new Promise(requestAnimationFrame)
+        lifetime.throwIfAborted()
+        if(session.canRender && !renderer.getContext().isContextLost())renderer.initTexture(atlas)
+      }
+    },art?.catalog.paths,name=>gpuTexture(renderer,name),{
+      start,signal:lifetime,walks:art?.walks,
+      warm(group,shadow){
+        if(!session.canRender || renderer.getContext().isContextLost())return
+        renderer.compile(group,camera,scene)
+        if(lighting!=='night' && !tabletView())shadow?.compile(renderer)
+      },
+    })
+  }).then(group=>{
+    if(lifetime.aborted){group.dispose();return}
+    lifetime.addEventListener('abort',()=>group.dispose(),{once:true})
+    return group
+  }).catch(error=>{
+    if(!lifetime.aborted)console.warn('고려대 산책 보행자 데이터를 불러오지 못했습니다.',error)
+  })
+  return {ready,cancel,root}
+}
+
 async function loadRegion(id: Region, observation = '') {
   const opening = startup.active
   if (session.active === id && !session.pending) {
@@ -1418,7 +1454,14 @@ async function loadRegion(id: Region, observation = '') {
       {source:digest(bytes),cache:cache??prefetchWorld(data.spawn,signal,lighting,report)}:undefined
     const terrain=new Geography(data)
     const worker=prepareMeshes(terrain,sharedMaterial,signal,report,archive)
-    if(opening)readiness.track('audio',audio.prepare())
+    const next=preparedWorld=new Group()
+    const traffic=createTraffic(terrain,next,fleet)
+    const crowd=prepareCrowd(terrain,traffic,early??data.spawn,shopLoad,signal)
+    disposePrepared.push(crowd.cancel)
+    if(opening){
+      readiness.track('people',crowd.ready.then(group=>!!group))
+      readiness.track('audio',audio.prepare())
+    }
     // Campus decoration and mesh generation only share the immutable survey.
     // Stage separately, then attach in the original order once both succeed.
     const decorations=new Group()
@@ -1442,7 +1485,7 @@ async function loadRegion(id: Region, observation = '') {
       if(progressive)campus.prepareEntry(early??data.spawn)
       // Desktops have room to warm the full campus before the first frame.
       if(canWarmSurroundings())campus.prepareDetail()
-      return {campus,paths:artwork?.catalog.paths}
+      return {campus}
     }
     // The survey sheet only decorates existing facades. Start decoding
     // alongside the geometry and transfer ownership after the region swap.
@@ -1459,7 +1502,6 @@ async function loadRegion(id: Region, observation = '') {
     const base=meshes.value
     const preparedStream=streams.get(base)
     if(preparedStream)disposePrepared.push(()=>preparedStream.dispose())
-    const next=preparedWorld=new Group()
     next.add(base)
     setSurfaceMaterials(base)
     if(details.status==='rejected')throw details.reason
@@ -1525,7 +1567,6 @@ async function loadRegion(id: Region, observation = '') {
       addParkedVehicles(next,sobaCars,()=>pavement,'고려대로27길 17')
     }
     if(preparedCampus)for(const car of next.children)if(car instanceof ParkedCar)preparedCampus.visibility.includeParkedCar(car)
-    const traffic = createTraffic(terrain,next,fleet)
     const buses = createBusTraffic(terrain,next)
     const preparedBikes = id === 'nakseongdae' ? createBikeStations(terrain,next) : undefined
     if (preparedBikes) disposePrepared.push(()=>preparedBikes.dispose())
@@ -1547,7 +1588,8 @@ async function loadRegion(id: Region, observation = '') {
     bungeoppang?.dispose()
     literatureCart?.dispose()
     bicycleStations?.dispose()
-    if (pedestrians.kind === 'ready') pedestrians.group.dispose()
+    cancelCrowd?.()
+    cancelCrowd=crowd.cancel
     pedestrians = {kind:'idle'}
     if (stationTrees.kind === 'ready') stationTrees.detail.dispose()
     stationTrees = { kind:'idle' }
@@ -1597,26 +1639,11 @@ async function loadRegion(id: Region, observation = '') {
     uniforms.trafficSignalStates.value=traffic.signalTexture
     scheduledBuses = buses
     pedestrians = {kind:'loading'}
-    const crowd=import('./pedestrians')
-    void crowd.then(async ({createPedestrians})=>{
-      if(opening && startup.active)await new Promise(requestAnimationFrame)
-      if (world!==next) return
-      // Decode in parallel with path generation, then upload at most one
-      // character atlas per frame instead of stalling the first crowd draw.
-      const group=await createPedestrians(terrain,next,uniforms,traffic.signalPlan,traffic.signalTime,async atlases=>{
-        await Promise.allSettled(atlases.map(({image})=>image instanceof HTMLImageElement && image.decode()))
-        for(const atlas of atlases) {
-          await new Promise(requestAnimationFrame)
-          if(world!==next || renderer.getContext().isContextLost()) return
-          renderer.initTexture(atlas)
-        }
-      },details.value?.paths,name=>gpuTexture(renderer,name))
-      if (world===next) pedestrians = {kind:'ready',group}
-      else group.dispose()
-    }).catch(error=>{
-      if (world!==next) return
-      pedestrians = {kind:'failed'}
-      console.warn('고려대 산책 보행자 데이터를 불러오지 못했습니다.',error)
+    void crowd.ready.then(group=>{
+      if(world!==next)return
+      if(!group){pedestrians={kind:'failed'};return}
+      next.add(crowd.root)
+      pedestrians={kind:'ready',group}
     })
     bungeoppang = preparedStall
     literatureCart = preparedCart

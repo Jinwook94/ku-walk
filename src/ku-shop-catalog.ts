@@ -1,3 +1,5 @@
+import {runWorker} from './worker-client'
+import type {CampusWalks} from './ku-walk-worker'
 import {distantPages} from './ku-shop-distance'
 import {decodeSurface,fetchPack,shopRoot} from './ku-shop-pack'
 import type {Transition} from './ku-shop-sources'
@@ -20,7 +22,16 @@ export function cellAt(x:number,z:number) {
   return Math.floor(x/cellSize)+'_'+Math.floor(z/cellSize)
 }
 
+// Start this small script alongside the catalog. Waiting until the map
+// tiles are in flight can queue the first walkers behind several MB of data.
+function walkWorker(){
+  if(!globalThis.Worker)return
+  try{return new Worker(new URL('./ku-walk-worker.ts',import.meta.url),{type:'module'})}
+  catch{return}
+}
+
 export type PreparedShops={
+  walks:Promise<CampusWalks|null|undefined>,
   catalog:ShopCatalog,distant:ReturnType<typeof distantPages>,
   takeSigns:()=>Promise<{image:ImageBitmap,blob:Blob}|undefined>,dispose:()=>void,
 }
@@ -49,6 +60,9 @@ export function prepareShops(signal:AbortSignal,start:readonly number[]){
 async function loadShops(signal:AbortSignal,start:readonly number[]):Promise<PreparedShops|undefined> {
   const version=import.meta.env.KU_SHOP_VERSION
   if(!version || typeof createImageBitmap!=='function')return
+  let worker=walkWorker()
+  // A script error can arrive before the catalog and its runWorker handlers.
+  if(worker)worker.onerror=()=>{worker?.terminate();worker=undefined}
   try {
     // A slow or incomplete cache must never block entering the map.
     const deadline=AbortSignal.any([signal,AbortSignal.timeout(12000)])
@@ -64,9 +78,13 @@ async function loadShops(signal:AbortSignal,start:readonly number[]):Promise<Pre
     if(!catalog.singles?.every(c=>c.ids.length===c.sizes.length&&c.sizes.every(n=>Number.isSafeInteger(n)&&n>0)))return
     // Decode only if the renderer could not use the GPU-compressed sheet.
     let claimed=false
+    const walks=worker && catalog.paths ?
+      runWorker<CampusWalks>(worker,catalog.paths,deadline).then(data=>data??null,()=>undefined) :
+      Promise.resolve(undefined)
+    if(catalog.paths)worker=undefined // runWorker owns termination
     const distant=distantPages(catalog,start,signal)
     return {
-      catalog,distant,
+      catalog,distant,walks,
       async takeSigns(){
         if(claimed)return
         claimed=true
@@ -80,5 +98,5 @@ async function loadShops(signal:AbortSignal,start:readonly number[]):Promise<Pre
     }
   }catch(error) {
     if(!signal.aborted)console.warn('Using local shop artwork',error)
-  }
+  }finally{worker?.terminate()}
 }

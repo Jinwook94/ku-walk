@@ -1,5 +1,4 @@
 import {loadWalkCache} from './ku-walk-cache'
-import {runWorker} from './world-client'
 import type {CampusWalks} from './ku-walk-worker'
 import { createBasketball } from './ku-basketball'
 import { createJayuStudents } from './ku-jayu-students'
@@ -8,14 +7,14 @@ import { groundRig } from './ku-student-ground'
 import { createStudentFlow,pathDistance,walkerOffset } from './ku-student-flow'
 import { measureStride,strideFrame,footfallIndex } from './ku-student-stride'
 import { soleTracks,StudentShadow } from './ku-student-shadow'
-import { assignStudents,studentProportions,curbPose,studentGaze,eyelidClosure,studentClearance,type StudentOutfit,type StudentTraits,type GlassesStyle } from './ku-students'
+import { studentModels,assignStudents,studentProportions,curbPose,studentGaze,eyelidClosure,studentClearance,type StudentOutfit,type StudentTraits,type GlassesStyle } from './ku-students'
 import {
   CircleGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, Object3D, Vector3,
-  Frustum,Matrix4,Sphere,Quaternion,type Camera,type Group,type Texture,
+  Frustum,Matrix4,Sphere,Quaternion,type Camera,Group,type Texture,
 } from 'three'
 import type { Geography } from './geo'
 import { createWalkLoops,onMainRoad,type WalkLoop } from './pedestrian-paths'
-import { boneMatrices,castBatches,loadPedestrianModels,type AtlasLoader,type PedestrianLighting } from './pedestrian-models'
+import { boneMatrices,castBatches,loadPedestrianModel,loadPedestrianModels,type PedestrianAsset,type AtlasLoader,type PedestrianLighting } from './pedestrian-models'
 import { pedestrianTrip } from './traffic-rules'
 import type { SignalPlan } from './traffic-signals'
 
@@ -66,44 +65,40 @@ function walkers(loop:WalkLoop,seed:number,kinds:number):Walker[] {
   })
 }
 
-async function prepareWalks(geo:Geography,file?:string){
-  if(file && globalThis.Worker){
-    try{
-      const worker=new Worker(new URL('./ku-walk-worker.ts',import.meta.url),{type:'module'})
-      const ready=await runWorker<CampusWalks>(worker,file,AbortSignal.timeout(12000))
-      if(ready)return ready
-      file=undefined // The worker already tried the archive.
-    }catch{
-      // A blocked worker can still use the verified cache on this thread.
-    }
-  }
-  const cached=file && await loadWalkCache(file)
+async function prepareWalks(geo:Geography,file?:string,entry?:Entry){
+  const ready=await entry?.walks
+  entry?.signal.throwIfAborted()
+  if(ready)return ready
+  const cached=ready!==null && file && await loadWalkCache(file)
   return {loops:cached||await createWalkLoops(geo),zones:undefined}
+}
+
+interface Entry {
+  walks?:Promise<CampusWalks|null|undefined>
+  start:readonly number[]
+  signal:AbortSignal
+  warm:(group:Group,shadow?:StudentShadow)=>void
 }
 
 export async function createPedestrians(geo: Geography,world: Group,lighting: PedestrianLighting,
                                         signals:SignalPlan,signalTime:()=>number,
-                                        warmTextures?:(textures:Texture[])=>Promise<void>,walkCache?:string,compressed?:AtlasLoader) {
+                                        warmTextures?:(textures:Texture[])=>Promise<void>,walkCache?:string,compressed?:AtlasLoader,
+                                        entry?:Entry) {
   const campus=geo.data.id==='korea-university'
-  const models=loadPedestrianModels(campus?'students':'walkers',compressed).then(async assets=>{
-    await warmTextures?.(assets.map(asset=>asset.atlas))
-    return assets
-  })
-  const [assets,{loops,zones}]=await Promise.all([models,prepareWalks(geo,campus?walkCache:undefined)])
-  const matrices=campus ? assets.map(boneMatrices) : undefined
-  const feet=matrices?.map((values,i)=>soleTracks(assets[i],values))
-  const rigs=feet?.map((tracks,i)=>groundRig(assets[i],tracks,capacity,matrices![i]))
-  const terrace=campus ? createJayuStudents(geo,world,assets,lighting) : undefined
-  const posed=assets.map((asset,i)=>({...asset,animation:rigs?.[i]?.animation??asset.animation}))
-  const batches=posed.map(asset=>castBatches(asset,capacity,lighting))
-  for(const batch of batches) for(const entry of batch.meshes) {
-    entry.mesh.instanceMatrix.setUsage(DynamicDrawUsage)
-    entry.poses.setUsage(DynamicDrawUsage)
-    entry.traits?.setUsage(DynamicDrawUsage)
-    entry.outfit?.setUsage(DynamicDrawUsage)
-    world.add(entry.mesh)
-  }
-  const paths=loops.map((loop,i)=>({loop,walkers:walkers(loop,i,batches.length)}))
+  const staged=campus?entry:undefined
+  const full=staged?undefined:loadPedestrianModels(campus?'students':'walkers',compressed)
+  const [{loops,zones},loaded]=await Promise.all([prepareWalks(geo,campus?walkCache:undefined,staged),full])
+  staged?.signal.throwIfAborted()
+  const count=loaded?.length??studentModels.length
+  const assets:PedestrianAsset[]=[]
+  const feet=campus ? new Array<Float32Array[]>(count) : undefined
+  const rigs=campus ? new Array<ReturnType<typeof groundRig>>(count) : undefined
+  const strides=campus ? new Array<ReturnType<typeof measureStride>>(count) : undefined
+  const posed:PedestrianAsset[]=[]
+  const batches=new Array<ReturnType<typeof castBatches>>(count)
+  // Compute the same complete roster before choosing download order.
+  // A late outfit must never renumber people, change their routes or reset time.
+  const paths=loops.map((loop,i)=>({loop,walkers:walkers(loop,i,count)}))
   const flow=campus ? createStudentFlow(paths,zones) : undefined
   const crosswalks=signals.crossings.flatMap(crossing=>{
     const half=crossing.length*.5+.55
@@ -124,12 +119,12 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
     person.blinkSeed=random(i+331)
     person.bodyDepth=depth
     person.shoulderWidth=width
-    person.height=height/assets[person.model].height
+    person.height=height
   })
   const glasses=campus ? createGlasses(world,capacity) : undefined
-  const studentShadow=campus ? new StudentShadow(posed,capacity) : undefined
-  const strides=feet?.map((tracks,i)=>measureStride(tracks,assets[i].frames))
-  const basketball=strides ? createBasketball(geo,world,assets,lighting,strides) : undefined
+  const studentShadow=campus ? new StudentShadow([],capacity) : undefined
+  let terrace:ReturnType<typeof createJayuStudents>|undefined
+  let basketball:ReturnType<typeof createBasketball>|undefined
   const contactMaterial=new MeshBasicMaterial({color:'#362a22',transparent:true,depthWrite:false,side:DoubleSide,opacity:.28})
   contactMaterial.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float contactStrength; varying float vStrength; varying vec2 vContact;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -152,8 +147,112 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
   const frustum=new Frustum(),projection=new Matrix4(),personBounds=new Sphere(new Vector3(),1.7)
   let clock=0,near=0,far=0,crossingPeople=0,waitingPeople=0
 
+  let disposed=false,installed=0,failures=0,complete=false
+  const cancelled=()=>disposed || staged?.signal.aborted
+  const step=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+  function install(i:number,asset:PedestrianAsset){
+    assets[i]=asset
+    if(feet && rigs && strides){
+      const values=boneMatrices(asset)
+      const tracks=feet[i]=soleTracks(asset,values)
+      rigs[i]=groundRig(asset,tracks,capacity,values)
+      strides[i]=measureStride(tracks,asset.frames)
+    }
+    for(const person of roster??[])if(person.model===i)person.height/=asset.height
+    const model=posed[i]={...asset,animation:rigs?.[i]?.animation??asset.animation}
+    const batch=batches[i]=castBatches(model,capacity,lighting)
+    studentShadow?.install(i,model)
+    for(const entry of batch.meshes){
+      entry.mesh.instanceMatrix.setUsage(DynamicDrawUsage)
+      entry.poses.setUsage(DynamicDrawUsage)
+      entry.traits?.setUsage(DynamicDrawUsage)
+      entry.outfit?.setUsage(DynamicDrawUsage)
+      world.add(entry.mesh)
+    }
+    installed++
+  }
+
+  function dispose(){
+    if(disposed)return
+    disposed=true
+    terrace?.dispose()
+    basketball?.dispose()
+    studentShadow?.dispose()
+    glasses?.dispose()
+    rigs?.forEach(rig=>rig?.animation.dispose())
+    for(const batch of batches)batch?.dispose()
+    contact.removeFromParent()
+    contact.geometry.dispose()
+    contact.dispose()
+    contactMaterial.dispose()
+  }
+
+  async function extras(){
+    if(!strides || installed!==count || cancelled())return
+    if(staged)await step()
+    if(cancelled())return
+    terrace=createJayuStudents(geo,world,assets,lighting)
+    if(staged)await step()
+    if(!cancelled())basketball=createBasketball(geo,world,assets,lighting,strides)
+  }
+
+  try{
+    if(staged){
+      const {start:[x,z],warm}=staged
+      const distance=studentModels.map(()=>Infinity)
+      // Include people behind the camera as well as the forward view.
+      for(const {loop,walkers} of paths)for(const person of walkers){
+        const i=4*(Math.floor(person.offset/loop.spacing)%(loop.frames.length/4))
+        distance[person.model]=Math.min(distance[person.model],Math.hypot(loop.frames[i]-x,loop.frames[i+2]-z))
+      }
+      for(const {crossing,half,walkers} of crosswalks)for(const person of walkers){
+        const d=Math.hypot(crossing.x-x,crossing.z-z)-half
+        distance[person.model]=Math.min(distance[person.model],d)
+      }
+      const order=studentModels.map((_,i)=>i).sort((a,b)=>distance[a]-distance[b])
+      // Two independent downloads. Serialize installation even on a warm
+      // cache; atlas upload, rig construction and shader linking cost a frame.
+      let tail=Promise.resolve()
+      let announce!:()=>void
+      const first=new Promise<void>(resolve=>{announce=resolve})
+      async function load(){
+        while(order.length && !cancelled()){
+          const i=order.shift()!
+          try{
+            const asset=await loadPedestrianModel(studentModels[i],compressed)
+            const job=tail.then(async()=>{
+              if(cancelled())return
+              await warmTextures?.([asset.atlas])
+              if(cancelled())return
+              install(i,asset)
+              try{warm(world,studentShadow)}
+              catch(error){console.warn('Student shader warmup unavailable',error)}
+              announce()
+            })
+            tail=job.catch(()=>{})
+            await job
+          }catch(error){
+            failures++
+            if(!cancelled())console.warn('Student model unavailable',studentModels[i],error)
+          }
+        }
+      }
+      const done=Promise.all([load(),load()]).then(extras).catch(error=>{
+        if(!cancelled())console.warn('Student activities unavailable',error)
+      }).finally(()=>{complete=true})
+      await Promise.race([first,done])
+      staged.signal.throwIfAborted()
+      if(!installed)throw Error('No student models available')
+    }else if(loaded){
+      await warmTextures?.(loaded.map(asset=>asset.atlas))
+      loaded.forEach((asset,i)=>install(i,asset))
+      await extras()
+      complete=true
+    }
+  }catch(error){dispose();throw error}
+
   function attachCounts() {
-    for(const batch of batches) for(const {mesh,poses,outfit,traits} of batch.meshes) {
+    for(const batch of batches)if(batch)for(const {mesh,poses,outfit,traits} of batch.meshes) {
       mesh.visible=mesh.count>0
       if(!mesh.count)continue
       mesh.instanceMatrix.clearUpdateRanges()
@@ -179,7 +278,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
       glasses?.reset()
       rigs?.forEach(rig=>rig?.reset())
       near=far=contact.count=crossingPeople=waitingPeople=0
-      for(const batch of batches) for(const {mesh} of batch.meshes) mesh.count=0
+      for(const batch of batches)if(batch)for(const {mesh} of batch.meshes) mesh.count=0
       flow?.update(clock,dt)
       if(airborne){attachCounts();return undefined}
       const cx=camera.position.x,cz=camera.position.z
@@ -194,6 +293,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
         if(Math.hypot(loop.centerX-cx,loop.centerZ-cz)>reach+loop.radius)continue
         const data=loop.frames,numFrames=data.length/4
         for (const person of list) {
+          if(!batches[person.model])continue
           const motion=flow?.state(person)
           const travelled=motion?.distance??pathDistance(clock,person.offset)
           const frame=travelled%loop.length/loop.spacing
@@ -271,6 +371,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
         if(Math.hypot(crossing.x-cx,crossing.z-cz)>reach+half) continue
         const {fx,fz,axis,junction}=crossing
         for(const person of list) {
+          if(!batches[person.model])continue
           const speed=1.36
           const trip=pedestrianTrip(trafficTime,junction.cycle,axis,crossing.length,person.offset,speed,.55)
           const directionSign=trip.reverse ? -person.side : person.side
@@ -385,18 +486,8 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
       return footstep
     },
     snapshot() { return {students,routes:paths.length,near,far,crossingPeople,waitingPeople,
+      models:installed,expected:count,complete,failures,
       people:paths.reduce((total,p)=>total+p.walkers.length,0)} },
-    dispose() {
-      terrace?.dispose()
-      basketball?.dispose()
-      studentShadow?.dispose()
-      glasses?.dispose()
-      rigs?.forEach(rig=>rig?.animation.dispose())
-      for(const batch of batches)batch.dispose()
-      contact.removeFromParent()
-      contact.geometry.dispose()
-      contact.dispose()
-      contactMaterial.dispose()
-    },
+    dispose,
   }
 }

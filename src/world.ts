@@ -1,6 +1,7 @@
 import { type Group, type Material } from 'three'
 import {unpackArchive} from './world-archive'
-import {packReader,runWorker,type prefetchWorld} from './world-client'
+import {runWorker} from './worker-client'
+import {packReader,type prefetchWorld} from './world-client'
 import {createWorldStream,streams} from './world-stream'
 import { Geography } from './geo'
 import { tileCodecReady, hydrateMeshes, type SerializedMesh } from './mesh-transfer'

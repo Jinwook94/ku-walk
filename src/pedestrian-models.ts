@@ -80,11 +80,10 @@ export interface PedestrianLighting {
   sunDepth: {value:Texture}
   directShadows: {value:number}
 }
-type LibraryState =
-  | {kind:'loading'; pending:Promise<Asset[]>}
-  | {kind:'ready'; assets:Asset[]}
-const library = new Map<Cast,LibraryState>()
-
+// One shared immutable asset per outfit. Calls from a returning region and
+// the original full-cast loader share in-flight work. A failed download
+// must not invalidate textures already used by other walkers.
+const library=new Map<string,Promise<Asset>>()
 const packs:Record<string,PedestrianPack>|undefined=import.meta.env.PEDESTRIAN_PACKS
 async function fetchModel(name:string){
   const pack=packs?.[name]
@@ -188,26 +187,20 @@ function decodeModel(buffer:ArrayBuffer,atlas:Texture): Asset {
   return {apparel,attention:pack.attention,hairTile:pack.hairTile,hairTint:pack.hairTint,faceTile:pack.faceTile,jacketTile:pack.jacketTile,height:pack.height,frames:pack.frames,cycle:pack.cycle,attributes,near,far,animation,atlas,roughness}
 }
 
-export function loadPedestrianModels(cast:Cast='walkers',compressed?:AtlasLoader) {
-  const cached = library.get(cast)
-  if (cached?.kind === 'loading') return cached.pending
-  if (cached?.kind === 'ready') return Promise.resolve(cached.assets)
-  const models = modelNames[cast].map(name=>loadModel(name,compressed))
-  const pending = Promise.all(models).then(assets=>{
-    library.set(cast,{kind:'ready',assets})
-    return assets
-  }).catch(error=>{
-    library.delete(cast)
-    for (const model of models) void model.then(disposeAsset,()=>{})
-    throw error
-  })
-  library.set(cast,{kind:'loading',pending})
+export function loadPedestrianModel(name:string,compressed?:AtlasLoader) {
+  let pending=library.get(name)
+  if(!pending){
+    pending=loadModel(name,compressed).catch(error=>{
+      library.delete(name)
+      throw error
+    })
+    library.set(name,pending)
+  }
   return pending
 }
 
-function disposeAsset({animation,atlas}:Asset) {
-  animation.dispose()
-  atlas.dispose()
+export function loadPedestrianModels(cast:Cast='walkers',compressed?:AtlasLoader) {
+  return Promise.all(modelNames[cast].map(name=>loadPedestrianModel(name,compressed)))
 }
 
 // The camera and the sun must sample exactly the same point in the walk cycle.
