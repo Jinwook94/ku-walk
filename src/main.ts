@@ -3100,10 +3100,6 @@ function bindInput() {
     if(event.detail>0)jumpButton.blur()
     startJump()
   })
-  element('reset').addEventListener('click',()=>{
-    touch.clear()
-    spawn()
-  })
   metroButton.addEventListener('click',toggleMetro)
   stairsButton.addEventListener('click',event=>{
     if (event.isTrusted && (passageAction.kind === 'lyceum-lift' || passageAction.kind === 'lift' || passageAction.kind === 'campus-lift' || passageAction.kind === 'library-lift')) audio.unlock()
@@ -3179,7 +3175,6 @@ function bindInput() {
     if (e.code === 'Digit1') changeMode('drive')
     if (e.code === 'Digit2') changeMode('walk')
     if (e.code === 'Digit3') changeMode('fly')
-    if (e.code === 'KeyR') spawn()
     if (e.code === 'KeyL') lightButton.click()
     if (e.code === 'KeyF') toggleMetro()
     if (e.code === 'KeyG') {

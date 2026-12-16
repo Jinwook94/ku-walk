@@ -53,10 +53,13 @@ try{
   assert.equal((await snapshot()).jumpHeight,0)
   await page.keyboard.press('2')
   await page.waitForFunction(()=>window.__KU_WALK__.snapshot().flightTransition===undefined)
+  const takeoff=(await snapshot()).pose
   await page.keyboard.press('Space')
   await airborne()
   await page.keyboard.press('r')
   await landed()
+  const landing=(await snapshot()).pose
+  assert.ok(Math.hypot(landing.x-takeoff.x,landing.z-takeoff.z)<.01,'R must not move the player during a jump')
   assert.deepEqual(errors,[])
-  console.log('Walking, sprint, hold, pointer, mode change and reset passed')
+  console.log('Walking, sprint, hold, pointer, mode change and jump position passed')
 }finally{await closeRenderBrowser(browser)}
