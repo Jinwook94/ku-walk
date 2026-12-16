@@ -1665,7 +1665,9 @@ function updatePlaneTreeDetail() {
     return
   }
   if (stationTrees.kind !== 'idle' || distance>220**2) return
-  const fallback=world.getObjectByName(campus?dakjangPlaneFallback:naksPlaneTreeFallback)
+  // The canopy is a survey mesh. Don't walk the thousands of unrelated
+  // campus decorations every frame while its pack is still in flight.
+  const fallback=surfaces?.getObjectByName(campus?dakjangPlaneFallback:naksPlaneTreeFallback)
   if (!fallback) return
   stationTrees = { kind:'loading' }
   const regionWorld=world, regionSurfaces=surfaces, terrain=geography
