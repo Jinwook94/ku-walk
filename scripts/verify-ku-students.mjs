@@ -24,7 +24,22 @@ test('KU student routes, roster and animated assets',async t=>{
   const loops=await createWalkLoops(geo)
   const science=loops.filter(loop=>loop.centerX< -630 && loop.centerZ>380)
   assert.equal(loops.length-science.length,16,loops.map(l=>l.name).join(','))
-  assert.equal(science.length,11,science.map(l=>l.name).join(','))
+  assert.equal(science.length,13,science.map(l=>l.name).join(','))
+  const {local:hanaLocal}=await server.ssrLoadModule('/src/ku-sci-c-layout.ts')
+  const hana=science.filter(loop=>loop.wander)
+  assert.equal(hana.reduce((sum,loop)=>sum+loop.people,0),47,'preserve plaza population')
+  const destinations=[[-52,-29],[9,9],[73,-39],[4,-54]]
+  const routes=new Set()
+  for(const [u,v] of destinations){
+    const route=hana.find(({frames})=>frames.some((x,i)=> {
+      if(i%4!==0)return false
+      const [a,b]=hanaLocal(x,frames[i+2])
+      return Math.hypot(a-u,b-v)<3
+    }))
+    assert.ok(route,'unserved plaza destination '+[u,v])
+    routes.add(route)
+  }
+  assert.equal(routes.size,destinations.length,'different journeys to stairs, library, hill and north crossing')
   for(const {frames,name} of science){
     for(let i=0;i<frames.length;i+=4){
       const [x,y,z]=frames.subarray(i,i+3)
@@ -49,14 +64,21 @@ test('KU student routes, roster and animated assets',async t=>{
     const [x,z]=campusWorld(...p)
     assert.ok(geo.hitsBuilding(x,z,geo.meshHeight(x,z)+.33,.22,1.8),'missing fixture at '+p)
   }
-  const {createStudentFlow,walkerOffset,pathDistance}=await server.ssrLoadModule('/src/ku-student-flow.ts')
+  const {createStudentFlow,studentRoster,walkerOffset,pathDistance}=await server.ssrLoadModule('/src/ku-student-flow.ts')
   const paths=loops.map((loop,seed)=>({loop,walkers:Array.from({length:loop.people},(_,i)=>({
     offset:walkerOffset(loop,seed,i),loop,x:0,y:0,z:0,last:0,
   }))}))
   const flow=createStudentFlow(paths),walkers=paths.flatMap(p=>p.walkers)
+  const visits=studentRoster(paths,()=>.25)
+  assert.equal(new Set(visits).size,walkers.length)
+  assert.ok(visits.some((person,i)=>person.loop!==walkers[i].loop),'plaza destinations must vary')
+  for(const [i,person] of visits.entries()){
+    if(!person.loop.wander)assert.equal(person,walkers[i])
+  }
   // Five minutes of traffic on the actual sampled pavements. Compare with
   // uninterrupted walking at the same start positions and timestamps.
   const friends=new Set(),glances=new Set()
+  const libraryLanes=new Set(),plazaWalkers=new Set()
   function closest(time,adjusted){
     let min=1
     for(let i=0;i<walkers.length;i++){
@@ -72,6 +94,7 @@ test('KU student routes, roster and animated assets',async t=>{
       w.z=data[a+2]+u*(data[b+2]-data[a+2])
       if(adjusted){
         const {side,look}=flow.state(w)
+        if(loop.wander && Math.abs(side)>.18)plazaWalkers.add(w)
         if(Math.abs(look)>.95)glances.add(w)
         if(side){
           const turn=data[b+3]-data[a+3]
@@ -83,6 +106,10 @@ test('KU student routes, roster and animated assets',async t=>{
           if(side>.85)friends.add(w)
           assert.ok(studentClearance(w.x,w.z) && !onMainRoad(geo,w.x,w.z) && geo.walkable(w.x,w.z),loop.name+' '+w.x+','+w.z)
         }
+      }
+      if(adjusted && loop.wander){
+        const [u,v]=hanaLocal(w.x,w.z)
+        if(Math.abs(u-30)<.15 && v> -20 && v< -9)libraryLanes.add(Math.floor(v/2))
       }
       for(let j=0;j<i;j++){
         const q=walkers[j],dx=q.x-w.x
@@ -173,6 +200,8 @@ test('KU student routes, roster and animated assets',async t=>{
   assert.ok(minRear>=3 && sumRear/3000>=4)
   assert.equal(passages.size,4,'both directions through each side opening')
   t.diagnostic('Closest path walkers in metres '+JSON.stringify({before,after,pairs:friends.size,glances:glances.size}))
+  t.diagnostic('Plaza walkers using lateral space '+plazaWalkers.size+', library crossing bands '+libraryLanes.size)
+  assert.ok(plazaWalkers.size>=38 && libraryLanes.size>=4,'library traffic collapsed into a queue')
   assert.ok(friends.size>=6)
   assert.equal(glances.size,2*friends.size)
   assert.ok(after>=.6,'Overlapping students '+after)

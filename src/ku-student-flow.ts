@@ -3,11 +3,13 @@ import type { WalkLoop } from './pedestrian-paths'
 const random=(seed:number)=>{const x=Math.sin(seed*14.921+5.9)*48315.13287;return x-Math.floor(x)}
 
 export function walkerOffset(loop:WalkLoop,seed:number,i:number){
-  return (i+.17+random(seed*131+i*11+3)*.55)*loop.length/loop.people
+  const jitter=random(seed*131+i*11+3)
+  const start=loop.wander ? .1+jitter*.8 : .17+jitter*.55
+  return (i+start)*loop.length/loop.people
 }
 
 export function pathDistance(time:number,offset:number){
-  return offset+time*1.37+.28*Math.sin(time*.64+offset)
+  return offset+time*1.37+.28*Math.sin(time*(.5+.19*Math.cos(offset*2.73))+offset)
 }
 
 // Bounded pace changes let walkers hurry and relax independently without
@@ -19,6 +21,25 @@ function gateDistance(time:number,offset:number){
 }
 
 interface Path {loop:WalkLoop;walkers:{offset:number}[]}
+
+// Deal the plaza journeys to different students on each visit. Only shuffle
+// assignments, keeping the tested clearances and the headcount on each route.
+export function studentRoster<T>(paths:{loop:WalkLoop;walkers:T[]}[],draw=Math.random){
+  const roster:T[]=[],plaza:number[]=[]
+  for(const {loop,walkers} of paths){
+    for(const person of walkers){
+      if(loop.wander)plaza.push(roster.length)
+      roster.push(person)
+    }
+  }
+  for(let i=plaza.length-1;i>0;i--){
+    const a=plaza[i],b=plaza[Math.floor(draw()*(i+1))]
+    const other=roster[b]
+    roster[b]=roster[a]
+    roster[a]=other
+  }
+  return roster
+}
 
 export function studentZones(loops:WalkLoop[]){
   // Cache which intervals actually come near a different route. Mark
@@ -63,7 +84,7 @@ export function createStudentFlow(paths:Path[],zones=studentZones(paths.map(p=>p
   type Walker=typeof walkers[number]
   const pairs:{lead:Walker;friend:Walker;room:Float32Array}[]=[]
   for(const {loop,walkers:list} of paths){
-    if(!loop.room || zones.get(loop)!.some(Boolean))continue
+    if(!loop.room || !loop.circuit || loop.wander || zones.get(loop)!.some(Boolean))continue
     for(let i=1;i+1<list.length;i+=5){
       pairs.push({lead:byPerson.get(list[i])!,friend:byPerson.get(list[i+1])!,room:loop.room})
     }
@@ -72,7 +93,7 @@ export function createStudentFlow(paths:Path[],zones=studentZones(paths.map(p=>p
   // Leave the junction solver's forecasts on the centreline. Fade the
   // lateral freedom over the last three metres before a shared zone.
   const solo=paths.flatMap(({loop,walkers:list})=>{
-    if(!loop.circuit || !loop.room)return []
+    if(!loop.room)return []
     const room=loop.room.slice(),zone=zones.get(loop)!
     for(let i=0;i<zone.length;i++){
       if(!zone[i])continue
@@ -121,7 +142,13 @@ export function createStudentFlow(paths:Path[],zones=studentZones(paths.map(p=>p
       const f=w.distance%length/spacing,i=Math.floor(f)
       const width=room[i]+(room[(i+1)%room.length]-room[i])*(f-i)
       const prev=w.side
-      w.side=width*(.25+.14*Math.sin(.29*w.distance+w.person.offset))
+      // A personal line across the plaza, changing gently on each leg. Never
+      // draw per-frame randomness, which would make feet slide sideways.
+      const phase=w.person.offset
+      const drift=.45*Math.sin(phase*2.3)+.22*Math.sin(.17*w.distance+phase)
+      w.side=width*(w.loop.wander ? drift : w.loop.circuit
+        ? .25+.14*Math.sin(.29*w.distance+phase)
+        : .33+.45*drift)
       w.steer=dt>0 && time>dt ? Math.atan2(w.side-prev,dt*1.37) : 0
     }
     for(const {lead,friend,room} of pairs){

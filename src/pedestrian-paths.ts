@@ -1,4 +1,5 @@
 import {hillPoint} from './chamsari-hill'
+import { point as hanaPoint } from './ku-sci-c-layout'
 import { groveRoute } from './ku-gate-inner-layout'
 import { studentClearance } from './ku-students'
 import { politicalGatePoint, uphillPoint } from './ku-political-gate-layout'
@@ -7,7 +8,7 @@ import type { Geography, Region } from './geo'
 import { streetStairHeight } from './stations'
 
 type Point = readonly [x:number,z:number]
-interface Walkway { name: string; points: readonly Point[]; half?: number; people: number; sampleStep?: number }
+interface Walkway { name: string; points: readonly Point[]; half?: number; people: number; sampleStep?: number; wander?: boolean }
 
 // Cut closed control polygons twice before arc-length sampling so walkers
 // turn continuously without changing pace at the control points.
@@ -36,6 +37,11 @@ function campusJourney(points:Point[]){
 
 function plazaCircuit(points:Point[]){
   return roundCircuit(points.map(([u,v])=>campusWorld(u,v)))
+}
+
+// Use the same axes as the square's raised beds, stair openings and library doors.
+function hanaJourney(name:string,people:number,stops:Point[]):Walkway {
+  return {name,people,wander:true,points:campusJourney(stops.map(([u,v])=>hanaPoint(u,v)))}
 }
 
 const walkways: Record<Region,Walkway[]> = {
@@ -163,13 +169,14 @@ const walkways: Record<Region,Walkway[]> = {
     {name:'하나스퀘어 → 생명과학관',people:21,half:.55,points:[
       [-890,524.5],[-913,537.6],[-940,553],[-944.8,555.7],
     ]},
-    {name:'하나스퀘어 중앙 보행광장',people:28,points:campusJourney([
-      [-844,518],[-876,537.5],[-874.7,538],[-858.8,561.1],[-856.8,571.5],
-      [-808.4,544],[-812.6,536.9],[-827.7,511.4],
-    ])},
-    {name:'하나스퀘어 동편 → 과학도서관',people:19,half:.52,points:[
-      [-758,505],[-812,535],
-    ]},
+    hanaJourney('하나스퀘어 서쪽 계단 → 중앙 정원 → 테라스',12,[
+      [-52,-29],[-52.4,-40],[-26,-40.3],[-2,-40.4],[2,-37],[4,-24],[1,-16],
+      [-12,-14.1],[-35,-15.4],[-49,-16.6],[-52,-21],
+    ]),
+    hanaJourney('하나스퀘어 동편 → 과학도서관',13,[
+      [7,4],[8,10.5],[10.4,10.3],[9,-1],[10,-10.8],[18,-12.6],[38,-10.4],
+      [53,-11.5],[57,-14],[55,-17],[48,-18.5],[32,-17.1],[15,-20.2],[6,-15.3],[4.6,-5],
+    ]),
     {name:'산학관 → 하나스퀘어 서편',people:20,half:.5,points:[
       [-975.6,577],[-963.9,597],[-961,604],[-946.7,629.05],
     ]},
@@ -190,6 +197,14 @@ const walkways: Record<Region,Walkway[]> = {
     {name:'자연계 학생회관 → 애기능 남측',people:14,half:.48,points:[
       [-639,673],[-663,689],[-705,712],[-723,722],
     ]},
+    hanaJourney('하나스퀘어 연결교 → 유리관 → 동쪽 계단',13,[
+      [77,-39.6],[68,-42.5],[34,-40.4],[16,-39],[11,-34],[8,-25.5],
+      [14,-17.5],[30,-13.6],[46,-13.2],[59.1,-17],[59.1,-28],[59.1,-35],[63,-39],[71,-37],
+    ]),
+    hanaJourney('하나스퀘어 북쪽 횡단보도 → 생명과학관 서관',9,[
+      [-49,-45],[-49.5,-55],[-38,-57],[-10,-56],[2,-55],[5,-51],
+      [5.5,-46],[2,-43.3],[-21,-43.7],[-42,-43.2],[-49,-43.8],
+    ]),
   ],
   nakseongdae:[
     {name:'낙성대역 1번 출구 앞 보도',half:.47,people:13,
@@ -222,6 +237,7 @@ export interface WalkLoop {
   frames: Float32Array
   room?: Float32Array
   circuit?: boolean
+  wander?: boolean
 }
 
 function lane(points: readonly Point[],shift:number) {
@@ -240,12 +256,13 @@ export function onMainRoad(geo:Geography,x:number,z:number) {
   return nearby.distance<(side<0 ? -segment.leftEdge : segment.rightEdge)
 }
 
-// Only isolated routes. At shared junctions the yield solver needs each
-// pedestrian to follow the centre of their own lane.
+// Only form pairs on paths with enough space for two people abreast.
 const companionPaths=new Set(['정문 중앙광장','정문 서측 통로'])
 
-async function walkingRoom(geo:Geography,data:Float32Array,spacing:number,circuit:boolean){
+async function walkingRoom(geo:Geography,data:Float32Array,spacing:number,space:'pair'|'plaza'|'sidewalk'){
   const n=data.length/4,room=new Float32Array(n).fill(1)
+  // On two-way paths only deviate outwards, away from oncoming walkers.
+  const gaps=space==='plaza' ? [-.76,-.38,.38,.76] : space==='sidewalk' ? [.34,.68] : [.48,.92]
   let start=performance.now()
   for(let i=0;i<n;i++){
     if(i%16===0 && performance.now()-start>8){
@@ -256,15 +273,16 @@ async function walkingRoom(geo:Geography,data:Float32Array,spacing:number,circui
     const turn=data[(i+2)%n*4+3]-data[(i+n-2)%n*4+3]
     // File through the narrow main gate openings before walking abreast again.
     let clear=Math.abs(campusLocal(x,z)[1])>2 && Math.cos(turn)>.90 && Math.abs(data[(i+1)%n*4+1]-data[(i+n-1)%n*4+1])<.14
-    for(const gap of [.48,.92]){
+    for(const gap of gaps){
       if(!clear)break
       const u=x+Math.cos(yaw)*gap,v=z-Math.sin(yaw)*gap
+      if(space!=='pair' && geo.hitsBuilding(u,v,data[i*4+1],.34,1.8)){clear=false;break}
       clear=studentClearance(u,v) && !onMainRoad(geo,u,v) &&
         Math.abs(geo.meshHeight(u,v)-geo.meshHeight(x,z))<.1 && geo.walkable(u,v)
     }
     // A companion must leave the return stream free even where both
     // directions belong to the same circuit and have no junction solver.
-    if(clear && circuit){
+    if(clear && space==='pair'){
       const u=x+Math.cos(yaw)*.92,v=z-Math.sin(yaw)*.92
       for(let j=0;j<n;j++){
         if(Math.min(Math.abs(i-j),n-Math.abs(i-j))*spacing<3)continue
@@ -286,7 +304,7 @@ async function walkingRoom(geo:Geography,data:Float32Array,spacing:number,circui
 export async function createWalkLoops(geo: Geography): Promise<WalkLoop[]> {
   const paths:WalkLoop[]=[]
   let start=performance.now()
-  for(const {name,points,half,people,sampleStep=.47} of walkways[geo.data.id]) {
+  for(const {name,points,half,people,wander,sampleStep=.47} of walkways[geo.data.id]) {
     const loop = half===undefined ? points : [...lane(points,half),...lane(points,-half).reverse()]
     const distances = [0]
     for(const [i,[x,z]] of loop.entries()) {
@@ -335,8 +353,10 @@ export async function createWalkLoops(geo: Geography): Promise<WalkLoop[]> {
       const before=(i+count-2)%count*4, after=(i+2)%count*4
       samples[i*4+3]=Math.atan2(samples[after]-samples[before],samples[after+2]-samples[before+2])
     }
-    const room=companionPaths.has(name) ? await walkingRoom(geo,samples,spacing,half===undefined) : undefined
-    paths.push({name,room,circuit:half===undefined,people,spacing,length,centerX,centerZ,radius,frames:samples})
+    const space=wander ? 'plaza' : companionPaths.has(name) ? 'pair' :
+      half!==undefined && geo.data.id==='korea-university' ? 'sidewalk' : undefined
+    const room=space ? await walkingRoom(geo,samples,spacing,space) : undefined
+    paths.push({name,room,wander,circuit:half===undefined,people,spacing,length,centerX,centerZ,radius,frames:samples})
   }
   return paths
 }

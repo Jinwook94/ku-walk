@@ -6,7 +6,7 @@ import { createBasketball } from './ku-basketball'
 import { createJayuStudents } from './ku-jayu-students'
 import { createGlasses } from './ku-student-glasses'
 import { groundRig } from './ku-student-ground'
-import { createStudentFlow,pathDistance,walkerOffset } from './ku-student-flow'
+import { createStudentFlow,pathDistance,studentRoster,walkerOffset } from './ku-student-flow'
 import { measureStride,strideFrame,footfallIndex } from './ku-student-stride'
 import { soleTracks,StudentShadow } from './ku-student-shadow'
 import { studentModels,assignStudents,studentProportions,curbPose,studentGaze,eyelidClosure,studentClearance,type StudentOutfit,type StudentTraits,type GlassesStyle } from './ku-students'
@@ -116,7 +116,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
     }))
     return [{crossing,half,heading,walkers:crossingWalkers}]
   })
-  const roster=campus ? [...paths,...crosswalks].flatMap(p=>p.walkers) : undefined
+  const roster=campus ? studentRoster(paths).concat(crosswalks.flatMap(p=>p.walkers)) : undefined
   const students=roster && assignStudents(roster)
   roster?.forEach((person,i)=>{
     // Normalize the generated body sizes before varying individual stature.
