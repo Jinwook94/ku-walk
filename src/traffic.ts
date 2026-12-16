@@ -3,7 +3,7 @@ import type {primeTraffic} from './traffic-preload'
 import {
   Color, DataTexture, DynamicDrawUsage, Float32BufferAttribute, Frustum, InstancedBufferAttribute, InstancedMesh,
   Matrix4, MeshBasicMaterial, MeshStandardMaterial, Object3D, Sphere, Vector3,
-  type BufferGeometry, type Camera, type Group, type Material,
+  Group, type BufferGeometry, type Camera, type Material, type Scene, type WebGLRenderer,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Geography } from './geo'
@@ -268,6 +268,18 @@ export function createTraffic(geo: Geography, scene: Group, fleet?:ReturnType<ty
 
   return {
     advance,
+    // Traffic batches are created lazily. Link their instanced variants
+    // without building vehicle geometry or advancing the simulation.
+    compile(renderer:WebGLRenderer,camera:Camera,target:Scene){
+      const group=new Group()
+      for(const material of [...Object.values(materials),compactMaterial,compactLight,compactPaint]){
+        // Position and normal attributes participate in the shader key.
+        const mesh=new InstancedMesh(contact.geometry,material,1)
+        if(material===materials.paint || material===compactPaint)mesh.setColorAt(0,new Color())
+        group.add(mesh)
+      }
+      renderer.compile(group,camera,target)
+    },
     constraints:flow.constraints,
     signalTexture,
     signalPlan:flow.signalPlan,

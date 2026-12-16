@@ -1436,13 +1436,8 @@ async function loadRegion(id: Region, observation = '') {
       disposePrepared.push(()=>campus.dispose())
       if(progressive)campus.prepareEntry(early??data.spawn)
       // Desktops have room to warm the full campus before the first frame.
-      if(canWarmSurroundings()){
-        const detail=campus.prepareDetail()
-        if(opening && session.canRender && !renderer.getContext().isContextLost()){
-          renderer.compile(detail,camera,scene)
-          audio.prepare()
-        }
-      }
+      if(canWarmSurroundings())campus.prepareDetail()
+      if(opening && session.canRender && !renderer.getContext().isContextLost())audio.prepare()
       return {campus,paths:artwork?.catalog.paths}
     }
     // The survey sheet only decorates existing facades. Start decoding
@@ -1535,6 +1530,12 @@ async function loadRegion(id: Region, observation = '') {
     const preparedCart = id === 'nakseongdae' ? createNaksLiteratureCart(terrain,next,uniforms) : undefined
     if (preparedCart) disposePrepared.push(()=>preparedCart.dispose())
 
+    // Compile the street behind the camera as well as the opening view.
+    // Do this after assembly so the shaders use the loaded environment.
+    if(opening && preparedCampus && session.canRender && !renderer.getContext().isContextLost()){
+      if(!progressive)renderer.compile(next,camera,scene)
+      traffic.compile(renderer,camera,scene)
+    }
     uniforms.storefrontAtlas.value?.dispose()
     uniforms.storefrontAtlas.value = preparedAtlas ?? null
     preparedAtlas = undefined
