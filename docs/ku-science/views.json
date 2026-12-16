@@ -1,0 +1,1382 @@
+[
+ {
+  "key": "A01",
+  "zone": "A",
+  "view": "ku-sci-a01",
+  "subject": "4번 출구 표지주와 계단 상부, 보도 난간",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=OcKKuoZ0N460MpLhQW-i1w,174,1,71,Float",
+  "position": [
+   127.0286274,
+   37.5862741
+  ],
+  "pan": 174,
+  "tilt": 1,
+  "fov": 71,
+  "camera": [
+   -612.16,
+   382.04,
+   0.10472
+  ],
+  "pitch": -0.02162,
+  "floorAtBaseline": 34.1
+ },
+ {
+  "key": "A02",
+  "zone": "A",
+  "view": "ku-sci-a02",
+  "subject": "병원 쪽에서 본 자연계 정문과 횡단보도",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=g4_u9ggCXFVVdSw4lkUHQg,180,2,71,Float",
+  "position": [
+   127.0274058,
+   37.5863466
+  ],
+  "pan": 180,
+  "tilt": 2,
+  "fov": 71,
+  "camera": [
+   -719.91,
+   373.99,
+   0
+  ],
+  "pitch": -0.04102,
+  "floorAtBaseline": 43.76
+ },
+ {
+  "key": "A03",
+  "zone": "A",
+  "view": "ku-sci-a03",
+  "subject": "정문 석주, 진입 내리막과 좌우 가로수",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=mdJL9-o1pYwcSc0CRlyE0g,169,1,80,Float",
+  "position": [
+   127.0274149,
+   37.5861228
+  ],
+  "pan": 169,
+  "tilt": 1,
+  "fov": 80,
+  "camera": [
+   -719.11,
+   398.83,
+   0.19199
+  ],
+  "pitch": -0.02162,
+  "floorAtBaseline": 41.75
+ },
+ {
+  "key": "A04",
+  "zone": "A",
+  "view": "ku-sci-a04",
+  "subject": "정문 안에서 병원·고려대로 쪽 역방향",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=CVR6T8ltsnyc7X-MW9a09g,3,0,80,Float",
+  "position": [
+   127.0274384,
+   37.5858558
+  ],
+  "pan": 3,
+  "tilt": 0,
+  "fov": 80,
+  "camera": [
+   -717.04,
+   428.47,
+   3.08923
+  ],
+  "pitch": -0.00222,
+  "floorAtBaseline": 40.15
+ },
+ {
+  "key": "A05",
+  "zone": "A",
+  "view": "ku-sci-a05",
+  "subject": "CJ식품안전관 도로변 유리면과 담장",
+  "note": "수목에 부분 가림",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=PypLpNdN_NAlVkkzXuJ0ZA,167,13,80,Float",
+  "position": [
+   127.026549,
+   37.5862311
+  ],
+  "pan": 167,
+  "tilt": 13,
+  "fov": 80,
+  "camera": [
+   -795.49,
+   386.81,
+   0.22689
+  ],
+  "pitch": -0.25874,
+  "floorAtBaseline": 42.31
+ },
+ {
+  "key": "A06",
+  "zone": "A",
+  "view": "ku-sci-a06",
+  "subject": "생명과학관 동관 앞 진입부와 수목",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=rRzpN2kIrI-UryM96YMYGA,91,11,80,Float",
+  "position": [
+   127.0274586,
+   37.5857226
+  ],
+  "pan": 91,
+  "tilt": 11,
+  "fov": 80,
+  "camera": [
+   -715.26,
+   443.25,
+   1.55334
+  ],
+  "pitch": -0.2182,
+  "floorAtBaseline": 39.42
+ },
+ {
+  "key": "A07",
+  "zone": "A",
+  "view": "ku-sci-a07",
+  "subject": "생명과학관 동관 측면, 창띠와 난간",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Ty9Mk5X-KEl99VQDd3s1jw,65,14,80,Float",
+  "position": [
+   127.0275351,
+   37.5854657
+  ],
+  "pan": 65,
+  "tilt": 14,
+  "fov": 80,
+  "camera": [
+   -708.51,
+   471.76,
+   2.00713
+  ],
+  "pitch": -0.27925,
+  "floorAtBaseline": 36.52
+ },
+ {
+  "key": "A08",
+  "zone": "A",
+  "view": "ku-sci-a08",
+  "subject": "생명과학관 서관의 하나스퀘어 쪽 창열",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=runboPQq3corOJOu2usxeg,-54,12,80,Float",
+  "position": [
+   127.0266588,
+   37.5854876
+  ],
+  "pan": -54,
+  "tilt": 12,
+  "fov": 80,
+  "camera": [
+   -785.81,
+   469.33,
+   -2.19911
+  ],
+  "pitch": -0.2384,
+  "floorAtBaseline": 34.29
+ },
+ {
+  "key": "A09",
+  "zone": "A",
+  "view": "ku-sci-a09",
+  "subject": "서관과 하나과학관 사이 경사로·연결부",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=p-dd5HFX4W-StdsREFK2zA,119,12,80,Float",
+  "position": [
+   127.0256826,
+   37.5858872
+  ],
+  "pan": 119,
+  "tilt": 12,
+  "fov": 80,
+  "camera": [
+   -871.92,
+   424.98,
+   1.06465
+  ],
+  "pitch": -0.2384,
+  "floorAtBaseline": 37.83
+ },
+ {
+  "key": "A10",
+  "zone": "A",
+  "view": "ku-sci-a10",
+  "subject": "서관 앞 하부 차로와 교량, 상단 난간",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=km5ho-ZodABBoG0reeYWJQ,-44,15,80,Float",
+  "position": [
+   127.0272123,
+   37.5852677
+  ],
+  "pan": -44,
+  "tilt": 15,
+  "fov": 80,
+  "camera": [
+   -736.98,
+   493.74,
+   -2.37365
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 34.38
+ },
+ {
+  "key": "B01",
+  "zone": "B",
+  "view": "ku-sci-b01",
+  "subject": "하나과학관 옆 북측 진입로, 고려대로 횡단보도",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=EDoB-Y0a-MEUVAmulBeZZw,-178,4,80,Float",
+  "position": [
+   127.0255445,
+   37.5862436
+  ],
+  "pan": -178,
+  "tilt": 4,
+  "fov": 80,
+  "camera": [
+   -884.1,
+   385.42,
+   -0.03491
+  ],
+  "pitch": -0.07992,
+  "floorAtBaseline": 42.29
+ },
+ {
+  "key": "B02",
+  "zone": "B",
+  "view": "ku-sci-b02",
+  "subject": "하나과학관 명판과 도로 쪽 입면",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=-vy0P2nytbHV_Xfu376P8A,-161,16,80,Float",
+  "position": [
+   127.0252626,
+   37.5862482
+  ],
+  "pan": -161,
+  "tilt": 16,
+  "fov": 80,
+  "camera": [
+   -908.96,
+   384.91,
+   -0.33161
+  ],
+  "pitch": -0.32083,
+  "floorAtBaseline": 43.78
+ },
+ {
+  "key": "B03",
+  "zone": "B",
+  "view": "ku-sci-b03",
+  "subject": "하나과학관 A동 동쪽 창호·기둥",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=guKFmSf9zy0A2dSN5_ncnw,-120,16,80,Float",
+  "position": [
+   127.0256176,
+   37.5860061
+  ],
+  "pan": -120,
+  "tilt": 16,
+  "fov": 80,
+  "camera": [
+   -877.65,
+   411.78,
+   -1.0472
+  ],
+  "pitch": -0.32083,
+  "floorAtBaseline": 40.06
+ },
+ {
+  "key": "B04",
+  "zone": "B",
+  "view": "ku-sci-b04",
+  "subject": "하나과학관 B동 쪽 모서리·옹벽",
+  "note": "동 구분은 평면과 교차 확인",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Br2bmokTz4PdYVoIyvei8w,-64,22,80,Float",
+  "position": [
+   127.0249124,
+   37.5854897
+  ],
+  "pan": -64,
+  "tilt": 22,
+  "fov": 80,
+  "camera": [
+   -939.85,
+   469.1,
+   -2.02458
+  ],
+  "pitch": -0.45114,
+  "floorAtBaseline": 38.06
+ },
+ {
+  "key": "B05",
+  "zone": "B",
+  "view": "ku-sci-b05",
+  "subject": "하나과학관 사이길에서 본 메디힐 수평 창띠와 곡면",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=0it3rwntSoVAjooHXRMEsA,102,13,80,Float",
+  "position": [
+   127.0251046,
+   37.585578
+  ],
+  "pan": 102,
+  "tilt": 13,
+  "fov": 80,
+  "camera": [
+   -922.9,
+   459.3,
+   1.36136
+  ],
+  "pitch": -0.25874,
+  "floorAtBaseline": 37.72
+ },
+ {
+  "key": "B06",
+  "zone": "B",
+  "view": "ku-sci-b06",
+  "subject": "메디힐지구환경관과 아산이학관 사이 보행축",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=6p05f1E7edvZXTF1xqaEpQ,-59,15,58,Float",
+  "position": [
+   127.026172,
+   37.5852688
+  ],
+  "pan": -59,
+  "tilt": 15,
+  "fov": 58,
+  "camera": [
+   -828.75,
+   493.61,
+   -2.11185
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 31.91
+ },
+ {
+  "key": "B07",
+  "zone": "B",
+  "view": "ku-sci-b07",
+  "subject": "아산이학관 석재 저층부와 상층 유리",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=LAEzsX-QfRrsc_3K2iBCXw,-74,15,80,Float",
+  "position": [
+   127.0257886,
+   37.5850839
+  ],
+  "pan": -74,
+  "tilt": 15,
+  "fov": 80,
+  "camera": [
+   -862.57,
+   514.14,
+   -1.85005
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 32.51
+ },
+ {
+  "key": "B08",
+  "zone": "B",
+  "view": "ku-sci-b08",
+  "subject": "기초과학관 남쪽 마당·계단과 출입구",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=zQGCMF1YhyfATSrHaD1r4g,-59,18,80,Float",
+  "position": [
+   127.0245548,
+   37.584619
+  ],
+  "pan": -59,
+  "tilt": 18,
+  "fov": 80,
+  "camera": [
+   -971.4,
+   565.73,
+   -2.11185
+  ],
+  "pitch": -0.36324,
+  "floorAtBaseline": 37.01
+ },
+ {
+  "key": "B09",
+  "zone": "B",
+  "view": "ku-sci-b09",
+  "subject": "산학관 현판과 주출입구",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=WAlQyY8yu_TgqCbNYyTw2Q,-116,17,80,Float",
+  "position": [
+   127.0247224,
+   37.5842904
+  ],
+  "pan": -116,
+  "tilt": 17,
+  "fov": 80,
+  "camera": [
+   -956.61,
+   602.2,
+   -1.11701
+  ],
+  "pitch": -0.34192,
+  "floorAtBaseline": 36.39
+ },
+ {
+  "key": "B10",
+  "zone": "B",
+  "view": "ku-sci-b10",
+  "subject": "산학관 긴 입면과 공학관 방향 분기",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=x-2fHUyhR6Go0BEfxzVb4w,-54,14,80,Float",
+  "position": [
+   127.0248324,
+   37.5841361
+  ],
+  "pan": -54,
+  "tilt": 14,
+  "fov": 80,
+  "camera": [
+   -946.91,
+   619.33,
+   -2.19911
+  ],
+  "pitch": -0.27925,
+  "floorAtBaseline": 35.92
+ },
+ {
+  "key": "C01",
+  "zone": "C",
+  "view": "ku-sci-c01",
+  "subject": "하나스퀘어 동단 차로, 벽체·진입 계단",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=FY71WkpT4buGnbomNVcCiw,-122,1,80,Float",
+  "position": [
+   127.0274595,
+   37.5853748
+  ],
+  "pan": -122,
+  "tilt": 1,
+  "fov": 80,
+  "camera": [
+   -715.18,
+   481.85,
+   -1.01229
+  ],
+  "pitch": -0.02162,
+  "floorAtBaseline": 35.55
+ },
+ {
+  "key": "C02",
+  "zone": "C",
+  "view": "ku-sci-c02",
+  "subject": "생명과학관 서관 앞 주차장 램프·보행로 분리",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=rU1iGq40V8JDxc0tVT-Ebg,-122,4,80,Float",
+  "position": [
+   127.0269102,
+   37.5855667
+  ],
+  "pan": -122,
+  "tilt": 4,
+  "fov": 80,
+  "camera": [
+   -763.63,
+   460.55,
+   -1.01229
+  ],
+  "pitch": -0.07992,
+  "floorAtBaseline": 35.02
+ },
+ {
+  "key": "C03",
+  "zone": "C",
+  "view": "ku-sci-c03",
+  "subject": "하나스퀘어 너머 과학도서관 전경",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Mnv2ppke09_kRUtbERAYrw,158,8,66,Float",
+  "position": [
+   127.0259798,
+   37.5851764
+  ],
+  "pan": 158,
+  "tilt": 8,
+  "fov": 66,
+  "camera": [
+   -845.7,
+   503.87,
+   0.38397
+  ],
+  "pitch": -0.15838,
+  "floorAtBaseline": 32.05
+ },
+ {
+  "key": "C04",
+  "zone": "C",
+  "view": "ku-sci-c04",
+  "subject": "과학도서관 현관 캐노피와 기둥",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=35uo4kGWKAmujnUOfHaNsQ,167,11,80,Float",
+  "position": [
+   127.0263844,
+   37.5847675
+  ],
+  "pan": 167,
+  "tilt": 11,
+  "fov": 80,
+  "camera": [
+   -810.01,
+   549.25,
+   0.22689
+  ],
+  "pitch": -0.2182,
+  "floorAtBaseline": 31.16
+ },
+ {
+  "key": "C05",
+  "zone": "C",
+  "view": "ku-sci-c05",
+  "subject": "과학도서관 앞 포장, 출입문과 가로수길",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=GxwazZ4oz5JElGiyZjzNjg,-133,5,80,Float",
+  "position": [
+   127.0266276,
+   37.5848794
+  ],
+  "pan": -133,
+  "tilt": 5,
+  "fov": 80,
+  "camera": [
+   -788.56,
+   536.83,
+   -0.8203
+  ],
+  "pitch": -0.09943,
+  "floorAtBaseline": 30.83
+ },
+ {
+  "key": "C06",
+  "zone": "C",
+  "view": "ku-sci-c06",
+  "subject": "광장 벤치와 아산이학관 쪽 열린 시야",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=NFO8nIKXRF1aSG46i__qqw,-46,4,80,Float",
+  "position": [
+   127.0262861,
+   37.5847245
+  ],
+  "pan": -46,
+  "tilt": 4,
+  "fov": 80,
+  "camera": [
+   -818.68,
+   554.02,
+   -2.33874
+  ],
+  "pitch": -0.07992,
+  "floorAtBaseline": 31.29
+ },
+ {
+  "key": "C07",
+  "zone": "C",
+  "view": "ku-sci-c07",
+  "subject": "하나스퀘어 단차와 중앙 포장, 맞은편 입면",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=LUaT0V2NmXBn8qDA9Q-cIg,-85,5,80,Float",
+  "position": [
+   127.0260434,
+   37.5846122
+  ],
+  "pan": -85,
+  "tilt": 5,
+  "fov": 80,
+  "camera": [
+   -840.09,
+   566.49,
+   -1.65806
+  ],
+  "pitch": -0.09943,
+  "floorAtBaseline": 31.59
+ },
+ {
+  "key": "C08",
+  "zone": "C",
+  "view": "ku-sci-c08",
+  "subject": "생명과학관 쪽에서 본 광장 동편",
+  "note": "9월 공사 흔적의 12월 존속 미확인",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=qDnrDkKYfaaqIhfNcPflHQ,-170,7,80,Float",
+  "position": [
+   127.0265117,
+   37.5854236
+  ],
+  "pan": -170,
+  "tilt": 7,
+  "fov": 80,
+  "camera": [
+   -798.78,
+   476.43,
+   -0.17453
+  ],
+  "pitch": -0.13865,
+  "floorAtBaseline": 33.58
+ },
+ {
+  "key": "C09",
+  "zone": "C",
+  "view": "ku-sci-c09",
+  "subject": "광장 서남측 붉은 포장과 경사",
+  "note": "임시 펜스 존속 미확인",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=O2E56uxsF4zXDVotG4A4WA,39,4,80,Float",
+  "position": [
+   127.0256598,
+   37.5844297
+  ],
+  "pan": 39,
+  "tilt": 4,
+  "fov": 80,
+  "camera": [
+   -873.93,
+   586.74,
+   2.46091
+  ],
+  "pitch": -0.07992,
+  "floorAtBaseline": 32.43
+ },
+ {
+  "key": "C10",
+  "zone": "C",
+  "view": "ku-sci-c10",
+  "subject": "산학관 쪽에서 본 서측 차로·식재 경계",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=_0gJ1FUFc64REV-Tey62JQ,46,2,80,Float",
+  "position": [
+   127.0249256,
+   37.5841067
+  ],
+  "pan": 46,
+  "tilt": 2,
+  "fov": 80,
+  "camera": [
+   -938.69,
+   622.59,
+   2.33874
+  ],
+  "pitch": -0.04102,
+  "floorAtBaseline": 35.27
+ },
+ {
+  "key": "D01",
+  "zone": "D",
+  "view": "ku-sci-d01",
+  "subject": "우정정보관 방면 안뜰과 양옆 건물",
+  "note": "수목 너머 일부만 관찰",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=twf7R6EoGPwOGnpmjTXp1Q,99,10,40,Float",
+  "position": [
+   127.0275607,
+   37.5853351
+  ],
+  "pan": 99,
+  "tilt": 10,
+  "fov": 40,
+  "camera": [
+   -706.25,
+   486.26,
+   1.41372
+  ],
+  "pitch": -0.19814,
+  "floorAtBaseline": 35.42
+ },
+ {
+  "key": "D02",
+  "zone": "D",
+  "view": "ku-sci-d02",
+  "subject": "고려대로22길에서 본 우정정보관 동쪽 상층",
+  "note": "철망·나무에 가림",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=ck0Ta_0ei8E2XnASk16SFQ,-120,20,80,Float",
+  "position": [
+   127.0288909,
+   37.5853716
+  ],
+  "pan": -120,
+  "tilt": 20,
+  "fov": 80,
+  "camera": [
+   -588.91,
+   482.21,
+   -1.0472
+  ],
+  "pitch": -0.40663,
+  "floorAtBaseline": 33.76
+ },
+ {
+  "key": "D03",
+  "zone": "D",
+  "view": "ku-sci-d03",
+  "subject": "우정정보관으로 오르는 단차와 미래융합기술관 전면",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=i9TDZmTHclYVQs8ViwKCLA,71,15,80,Float",
+  "position": [
+   127.0275914,
+   37.5849593
+  ],
+  "pan": 71,
+  "tilt": 15,
+  "fov": 80,
+  "camera": [
+   -703.54,
+   527.97,
+   1.90241
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 32.05
+ },
+ {
+  "key": "D04",
+  "zone": "D",
+  "view": "ku-sci-d04",
+  "subject": "미래융합기술관 계단·유리 모서리·난간",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Ym6qLPNzK02-IoCwMM-TVg,65,15,80,Float",
+  "position": [
+   127.0276872,
+   37.5846685
+  ],
+  "pan": 65,
+  "tilt": 15,
+  "fov": 80,
+  "camera": [
+   -695.09,
+   560.24,
+   2.00713
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 29.78
+ },
+ {
+  "key": "D05",
+  "zone": "D",
+  "view": "ku-sci-d05",
+  "subject": "정운오 IT·교양관 정면과 계단",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=8sC8FNjjQ23b2aqWP6dukw,83,16,80,Float",
+  "position": [
+   127.0279408,
+   37.5844404
+  ],
+  "pan": 83,
+  "tilt": 16,
+  "fov": 80,
+  "camera": [
+   -672.72,
+   585.56,
+   1.69297
+  ],
+  "pitch": -0.32083,
+  "floorAtBaseline": 28.93
+ },
+ {
+  "key": "D06",
+  "zone": "D",
+  "view": "ku-sci-d06",
+  "subject": "정운오 현관·캐노피, 미래융합기술관과의 간격",
+  "note": "최신 장면과 대조",
+  "date": "2025-11",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=TDJJ-Fa7mLg4OL_YVkXcrA,27,16,80,Float",
+  "position": [
+   127.0279966,
+   37.5843573
+  ],
+  "pan": 27,
+  "tilt": 16,
+  "fov": 80,
+  "camera": [
+   -667.8,
+   594.78,
+   2.67035
+  ],
+  "pitch": -0.32083,
+  "floorAtBaseline": 28.19
+ },
+ {
+  "key": "D07",
+  "zone": "D",
+  "view": "ku-sci-d07",
+  "subject": "정운오 동쪽 외곽 담장·저층부와 전선",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=wEc6xZIJhseU9KWHz8X39g,-114,18,80,Float",
+  "position": [
+   127.0289158,
+   37.5846955
+  ],
+  "pan": -114,
+  "tilt": 18,
+  "fov": 80,
+  "camera": [
+   -586.72,
+   557.24,
+   -1.15192
+  ],
+  "pitch": -0.36324,
+  "floorAtBaseline": 31.4
+ },
+ {
+  "key": "D08",
+  "zone": "D",
+  "view": "ku-sci-d08",
+  "subject": "환경실험관 방향 수목·붉은 경계",
+  "note": "건물 전체는 안 보임",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=rRDh2mqGiVDMixaBvzUigw,-157,12,80,Float",
+  "position": [
+   127.0279124,
+   37.5844771
+  ],
+  "pan": -157,
+  "tilt": 12,
+  "fov": 80,
+  "camera": [
+   -675.23,
+   581.48,
+   -0.40143
+  ],
+  "pitch": -0.2384,
+  "floorAtBaseline": 29.09
+ },
+ {
+  "key": "D09",
+  "zone": "D",
+  "view": "ku-sci-d09",
+  "subject": "이학관별관 방향 가림막과 정운오 옆길",
+  "note": "가림막 뒤 상태 미확인",
+  "date": "2025-11",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=hwu_ag9IqR7JBAp_nszsmA,-55,10,80,Float",
+  "position": [
+   127.0283085,
+   37.5838412
+  ],
+  "pan": -55,
+  "tilt": 10,
+  "fov": 80,
+  "camera": [
+   -640.29,
+   652.06,
+   -2.18166
+  ],
+  "pitch": -0.19814,
+  "floorAtBaseline": 24.66
+ },
+ {
+  "key": "D10",
+  "zone": "D",
+  "view": "ku-sci-d10",
+  "subject": "이학관별관 쪽 긴 입면과 생활관 방향",
+  "note": "공사 전 기록만 사용",
+  "date": "2024-04",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=4185QkAvrQgX5SrqcM9MpA,-14,7,80,Float",
+  "position": [
+   127.0278951,
+   37.5837658
+  ],
+  "pan": -14,
+  "tilt": 7,
+  "fov": 80,
+  "camera": [
+   -676.75,
+   660.43,
+   -2.89725
+  ],
+  "pitch": -0.13865,
+  "floorAtBaseline": 24.61
+ },
+ {
+  "key": "E01",
+  "zone": "E",
+  "view": "ku-sci-e01",
+  "subject": "산학관에서 공학관 쪽으로 넘어가는 덮인 통로",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Dn5FRAHMrrLtkOp6oSAxpg,132,22,80,Float",
+  "position": [
+   127.0248947,
+   37.584016
+  ],
+  "pan": 132,
+  "tilt": 22,
+  "fov": 80,
+  "camera": [
+   -941.42,
+   632.66,
+   0.83776
+  ],
+  "pitch": -0.45114,
+  "floorAtBaseline": 35.29
+ },
+ {
+  "key": "E02",
+  "zone": "E",
+  "view": "ku-sci-e02",
+  "subject": "공학관 전경과 앞마당, 진입축",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=sCj9HTR-mytNJia_bIeLgA,-143,15,80,Float",
+  "position": [
+   127.0258764,
+   37.5842619
+  ],
+  "pan": -143,
+  "tilt": 15,
+  "fov": 80,
+  "camera": [
+   -854.82,
+   605.37,
+   -0.64577
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 31.79
+ },
+ {
+  "key": "E03",
+  "zone": "E",
+  "view": "ku-sci-e03",
+  "subject": "공학관 측면 안뜰과 유리 연결부",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=6TyqkIm2p51-QVolnrOa_w,104,18,80,Float",
+  "position": [
+   127.0250002,
+   37.5837546
+  ],
+  "pan": 104,
+  "tilt": 18,
+  "fov": 80,
+  "camera": [
+   -932.11,
+   661.67,
+   1.32645
+  ],
+  "pitch": -0.36324,
+  "floorAtBaseline": 35.17
+ },
+ {
+  "key": "E04",
+  "zone": "E",
+  "view": "ku-sci-e04",
+  "subject": "공학관 남측 차양과 연결 보도",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=DEzGC-dhE_y1KoPAM_l5-A,61,14,80,Float",
+  "position": [
+   127.0254432,
+   37.5835097
+  ],
+  "pan": 61,
+  "tilt": 14,
+  "fov": 80,
+  "camera": [
+   -893.03,
+   688.85,
+   2.07694
+  ],
+  "pitch": -0.27925,
+  "floorAtBaseline": 32.29
+ },
+ {
+  "key": "E05",
+  "zone": "E",
+  "view": "ku-sci-e05",
+  "subject": "제2실험관 표기와 바위·수목",
+  "note": "일부 가림",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=fqaYB0zSwnF605-Wh7UZFQ,121,14,80,Float",
+  "position": [
+   127.0252429,
+   37.5834255
+  ],
+  "pan": 121,
+  "tilt": 14,
+  "fov": 80,
+  "camera": [
+   -910.7,
+   698.2,
+   1.02974
+  ],
+  "pitch": -0.27925,
+  "floorAtBaseline": 34.4
+ },
+ {
+  "key": "E06",
+  "zone": "E",
+  "view": "ku-sci-e06",
+  "subject": "창의관 현관과 유리 격자",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Mv2bZjxppaDTIwbgZa7HdQ,-136,23,80,Float",
+  "position": [
+   127.0261957,
+   37.5834059
+  ],
+  "pan": -136,
+  "tilt": 23,
+  "fov": 80,
+  "camera": [
+   -826.66,
+   700.37,
+   -0.76794
+  ],
+  "pitch": -0.47386,
+  "floorAtBaseline": 25
+ },
+ {
+  "key": "E07",
+  "zone": "E",
+  "view": "ku-sci-e07",
+  "subject": "창의관 긴 입면과 공사장 사이 통로",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=JSBjMPwdCwvTmHjLxGndRw,-46,23,80,Float",
+  "position": [
+   127.0266372,
+   37.5829054
+  ],
+  "pan": -46,
+  "tilt": 23,
+  "fov": 80,
+  "camera": [
+   -787.71,
+   755.92,
+   -2.33874
+  ],
+  "pitch": -0.47386,
+  "floorAtBaseline": 23.94
+ },
+ {
+  "key": "E08",
+  "zone": "E",
+  "view": "ku-sci-e08",
+  "subject": "신공학관 주출입구와 세로 핀",
+  "note": "하차 차량이 일부 가림",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=lYErQZ8TH6Gs6AMrEjUFrQ,-108,15,80,Float",
+  "position": [
+   127.0267471,
+   37.5827559
+  ],
+  "pan": -108,
+  "tilt": 15,
+  "fov": 80,
+  "camera": [
+   -778.02,
+   772.51,
+   -1.25664
+  ],
+  "pitch": -0.29994,
+  "floorAtBaseline": 23.97
+ },
+ {
+  "key": "E09",
+  "zone": "E",
+  "view": "ku-sci-e09",
+  "subject": "신공학관 긴 입면과 로봇융합관 쪽 모서리",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=bbh8VNpfv4gHflY2czD7Zw,-80,18,80,Float",
+  "position": [
+   127.0270273,
+   37.5823832
+  ],
+  "pan": -80,
+  "tilt": 18,
+  "fov": 80,
+  "camera": [
+   -753.3,
+   813.88,
+   -1.74533
+  ],
+  "pitch": -0.36324,
+  "floorAtBaseline": 24.62
+ },
+ {
+  "key": "E10",
+  "zone": "E",
+  "view": "ku-sci-e10",
+  "subject": "로봇융합관 전면과 신공학관 사이 마당",
+  "note": "",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=SEnl1Rr4fplCGIWDukoAoQ,-144,14,80,Float",
+  "position": [
+   127.0266365,
+   37.5821512
+  ],
+  "pan": -144,
+  "tilt": 14,
+  "fov": 80,
+  "camera": [
+   -787.77,
+   839.63,
+   -0.62832
+  ],
+  "pitch": -0.27925,
+  "floorAtBaseline": 27.28
+ },
+ {
+  "key": "F01",
+  "zone": "F",
+  "view": "ku-sci-f01",
+  "subject": "애기능생활관 방향 지붕선과 과학도서관 사이 광장",
+  "note": "일부 가림",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=YvSXrpmHVwPe_NwIcwZXiA,-152,14,80,Float",
+  "position": [
+   127.027599,
+   37.5849154
+  ],
+  "pan": -152,
+  "tilt": 14,
+  "fov": 80,
+  "camera": [
+   -702.87,
+   532.84,
+   -0.48869
+  ],
+  "pitch": -0.27925,
+  "floorAtBaseline": 31.68
+ },
+ {
+  "key": "F02",
+  "zone": "F",
+  "view": "ku-sci-f02",
+  "subject": "애기능생활관 곡면·측면길과 난간",
+  "note": "수목에 부분 가림",
+  "date": "2026-05",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=Ym6qLPNzK02-IoCwMM-TVg,-99,3,80,Float",
+  "position": [
+   127.0276872,
+   37.5846685
+  ],
+  "pan": -99,
+  "tilt": 3,
+  "fov": 80,
+  "camera": [
+   -695.09,
+   560.24,
+   -1.41372
+  ],
+  "pitch": -0.06045,
+  "floorAtBaseline": 29.78
+ },
+ {
+  "key": "F03",
+  "zone": "F",
+  "view": "ku-sci-f03",
+  "subject": "애기능동산 서쪽 수목과 계단 입구",
+  "note": "공사 전 기록만 사용",
+  "date": "2024-04",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=2Kuhh-RrvxdzP05B4HgHsg,-5,5,80,Float",
+  "position": [
+   127.0268794,
+   37.5836182
+  ],
+  "pan": -5,
+  "tilt": 5,
+  "fov": 80,
+  "camera": [
+   -766.35,
+   676.81,
+   -3.05433
+  ],
+  "pitch": -0.09943,
+  "floorAtBaseline": 24.82
+ },
+ {
+  "key": "F04",
+  "zone": "F",
+  "view": "ku-sci-f04",
+  "subject": "애기능동산 남측 능선과 창의관 조망",
+  "note": "옛 주차장 복원 금지",
+  "date": "2024-04",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=AMa3sVQ3uDE_xjPAwzf3Cw,-56,5,80,Float",
+  "position": [
+   127.027607,
+   37.5834602
+  ],
+  "pan": -56,
+  "tilt": 5,
+  "fov": 80,
+  "camera": [
+   -702.17,
+   694.35,
+   -2.16421
+  ],
+  "pitch": -0.09943,
+  "floorAtBaseline": 23.96
+ },
+ {
+  "key": "F05",
+  "zone": "F",
+  "view": "ku-sci-f05",
+  "subject": "자연계 동문에서 안암오거리 방향 보행 진출부",
+  "note": "",
+  "date": "2025-11",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=ezNj3tmYRjqzYNlLl_hPzg,94,2,80,Float",
+  "position": [
+   127.0283053,
+   37.5836385
+  ],
+  "pan": 94,
+  "tilt": 2,
+  "fov": 80,
+  "camera": [
+   -640.57,
+   674.56,
+   1.50098
+  ],
+  "pitch": -0.04102,
+  "floorAtBaseline": 23.11
+ },
+ {
+  "key": "F06",
+  "zone": "F",
+  "view": "ku-sci-f06",
+  "subject": "노벨광장 쪽 가로수와 동문 접근로",
+  "note": "2026년 존속 재확인",
+  "date": "2025-11",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=SPLTWbiAsQzX2dStoUMpCw,79,1,80,Float",
+  "position": [
+   127.0280249,
+   37.5834936
+  ],
+  "pan": 79,
+  "tilt": 1,
+  "fov": 80,
+  "camera": [
+   -665.3,
+   690.64,
+   1.76278
+  ],
+  "pitch": -0.02162,
+  "floorAtBaseline": 23.3
+ },
+ {
+  "key": "F07",
+  "zone": "F",
+  "view": "ku-sci-f07",
+  "subject": "안암로19길에서 본 남문 석주, 양쪽 경계와 가림막",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=ZoY1VJCCCV0iofBHvlLmgg,-48,3,80,Float",
+  "position": [
+   127.0282636,
+   37.5825106
+  ],
+  "pan": -48,
+  "tilt": 3,
+  "fov": 80,
+  "camera": [
+   -644.25,
+   799.74,
+   -2.30383
+  ],
+  "pitch": -0.06045,
+  "floorAtBaseline": 20.42
+ },
+ {
+  "key": "F08",
+  "zone": "F",
+  "view": "ku-sci-f08",
+  "subject": "송현스퀘어 붉은 루버와 공사장 사이 길",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=B9ycj78ZhFe9aIt73O3G4w,-149,8,80,Float",
+  "position": [
+   127.0276104,
+   37.5826293
+  ],
+  "pan": -149,
+  "tilt": 8,
+  "fov": 80,
+  "camera": [
+   -701.87,
+   786.56,
+   -0.54105
+  ],
+  "pitch": -0.15838,
+  "floorAtBaseline": 23.24
+ },
+ {
+  "key": "F09",
+  "zone": "F",
+  "view": "ku-sci-f09",
+  "subject": "송현스퀘어 현관·램프와 남문 쪽 역방향",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=B9ycj78ZhFe9aIt73O3G4w,100,3,80,Float",
+  "position": [
+   127.0276104,
+   37.5826293
+  ],
+  "pan": 100,
+  "tilt": 3,
+  "fov": 80,
+  "camera": [
+   -701.87,
+   786.56,
+   1.39626
+  ],
+  "pitch": -0.06045,
+  "floorAtBaseline": 23.24
+ },
+ {
+  "key": "F10",
+  "zone": "F",
+  "view": "ku-sci-f10",
+  "subject": "신공학관 쪽에서 본 공사 가림막과 통행 폭",
+  "note": "",
+  "date": "2026-09",
+  "url": "https://map.naver.com/p?c=17.00,0,0,0,adh&p=bbh8VNpfv4gHflY2czD7Zw,-30,8,80,Float",
+  "position": [
+   127.0270273,
+   37.5823832
+  ],
+  "pan": -30,
+  "tilt": 8,
+  "fov": 80,
+  "camera": [
+   -753.3,
+   813.88,
+   -2.61799
+  ],
+  "pitch": -0.15838,
+  "floorAtBaseline": 24.62
+ }
+]

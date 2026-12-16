@@ -1,0 +1,15 @@
+.library-lift-menu {
+  width: min(18rem, calc(100vw - 2rem)); padding: 1rem; border: 1px solid var(--edge);
+  border-radius: 14px; color: #edf4ed; background: #182120;
+}
+.library-lift-menu::backdrop { background: rgba(10,15,16,.57); }
+.library-lift-menu header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.library-lift-menu h2 { margin: 0; font-size: 1rem; }
+.library-lift-menu button {
+  min-height: 44px; border: 1px solid var(--edge); border-radius: 8px; color: inherit; background: #253230;
+  font: inherit; font-variant-numeric: tabular-nums;
+}
+.library-lift-menu button[type="submit"] { display: grid; place-items: center; min-width: 44px; }
+.library-lift-floors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; margin-top: .8rem; }
+.library-lift-floors button[aria-current="true"] { color: #b9d39b; opacity: .68; cursor: default; }
+.library-lift-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

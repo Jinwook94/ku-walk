@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "common": {
+    "service": "string",
+    "environment": "string",
+    "origin": "string",
+    "client_platform": "string",
+    "client_app_version": "string",
+    "actor_type": "string",
+    "time": "integer",
+    "event_sent_at": "datetime",
+    "time_processed_utc": "datetime",
+    "$insert_id": "string",
+    "$device_id": "string",
+    "distinct_id": "string",
+    "session_id": "string",
+    "browser": "string",
+    "operating_system": "string",
+    "initial_referrer": "string",
+    "raw_user_agent": "string",
+    "screen_height": "integer",
+    "screen_width": "integer"
+  },
+  "events": {
+    "page_viewed": {
+      "origin": "client-web",
+      "required": {"page_name": "key", "name_kor": "label", "route_name": "route", "url": "url"},
+      "optional": {"referrer_page_name": "key", "location_id": "key", "entry_point": "key", "target_resource_type": "key", "target_resource_id": "key"}
+    },
+    "button_clicked": {
+      "origin": "client-web",
+      "required": {"button_name": "key", "name_kor": "label", "page_name": "key", "route_name": "route", "url": "url"},
+      "optional": {"section_name": "key", "target_resource_type": "key", "target_resource_id": "key", "location_id": "key", "click_offsets_ms": "click_offsets"}
+    },
+    "game_ready": {
+      "origin": "client-web",
+      "required": {"page_name": "key", "duration_ms": "duration"},
+      "optional": {}
+    },
+    "api_called": {
+      "origin": "server-core",
+      "required": {"operation_id": "key", "protocol": "key", "route_key": "ws_route", "status_code": "status", "duration_ms": "duration", "request_id": "request_id", "api_component": "key"},
+      "optional": {"error_code": "key"}
+    }
+  }
+}

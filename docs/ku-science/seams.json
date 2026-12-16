@@ -1,0 +1,13 @@
+[
+  {"id":"AB","name":"서관 연결교 아래 차로","x":-871.9,"z":429.6,"y":36.543,"yaw":0.52,"width":3.5,"level":"lower","paving":"B","collision":"B","road":91},
+  {"id":"AC","name":"광장 동단 램프 분기","x":-715.8,"z":483.7,"y":35.478,"yaw":-1.05,"width":3,"level":"surface","paving":"C","collision":"C","road":90},
+  {"id":"AD","name":"우정정보관 진입 교차점","x":-709.6,"z":480.7,"y":35.745,"yaw":0.1,"width":3.5,"level":"surface","paving":"D","collision":"D","road":90},
+  {"id":"CD","name":"광장 동측 연석 끝","x":-714.1,"z":497.9,"y":34.347,"yaw":1.04,"width":2,"level":"surface","paving":"C","collision":"C","road":1116},
+  {"id":"BC","name":"아산이학관 앞 보행축","x":-881.8,"z":524.3,"y":33.092,"yaw":1.04,"width":3,"level":"surface","paving":"C","collision":"C","road":90},
+  {"id":"BE","name":"산학관 남단 덮인 길 입구","x":-942.4,"z":627.7,"y":35.399,"yaw":0.52,"width":3,"level":"surface","paving":"E","collision":"E","road":90},
+  {"id":"CE","name":"공학관 앞마당 분기","x":-860.1,"z":580.5,"y":31.88,"yaw":0.52,"width":3,"level":"surface","paving":"E","collision":"E","road":90},
+  {"id":"CF","name":"과도관 동쪽 생활관 분기","x":-725.5,"z":546.8,"y":30.02,"yaw":1.04,"width":2,"level":"surface","paving":"F","collision":"F","road":710},
+  {"id":"DF","name":"생활관 서측 길 분기","x":-702.4,"z":560.5,"y":29.517,"yaw":-1.05,"width":2,"level":"surface","paving":"F","collision":"F","road":674},
+  {"id":"DF-east","name":"동문 진출부 굴곡","x":-636.1,"z":672.3,"y":23.186,"yaw":0.4,"width":3,"level":"surface","paving":"F","collision":"F","road":89},
+  {"id":"EF","name":"신공학관 끝 학생회관 방향","x":-751.8,"z":813.7,"y":24.564,"yaw":1.99,"width":1.7,"level":"surface","paving":"F","collision":"F","road":677}
+]

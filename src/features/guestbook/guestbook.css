@@ -1,0 +1,33 @@
+.board-open {
+  position:fixed; z-index:4; bottom:22%; left:50%; transform:translateX(-50%);
+  padding:12px 17px; border:1px solid var(--edge); background:var(--panel);
+  color:white; font-size:15px; font-weight:700; border-radius:12px;
+  box-shadow:0 4px 20px #0004; white-space:nowrap;
+}
+.board-open kbd,.board-open strong { background:var(--accent); color:#202620; border-radius:5px; padding:4px 7px; margin-inline-end:5px; }
+.board-open strong { font-size:12px; margin-inline:6px 0; }
+.guestbook {
+  width:min(480px,94vw); max-height:88dvh; padding:0; border:1px solid var(--edge);
+  border-radius:18px; background:#182120; color:#fafbf7; box-shadow:0 12px 50px #0005;
+}
+.guestbook[open] { display:flex; flex-direction:column; }
+.guestbook::backdrop { background:#10151178; backdrop-filter:blur(4px); }
+.guestbook header,.guestbook footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.guestbook header { padding:12px 14px 12px 20px; background:#811d38; }
+.guestbook h2 { font-size:19px; margin:0; }
+.guestbook button { border:0; background:#ffffff12; color:inherit; border-radius:9px; padding:10px 14px; font-weight:700; }
+.guestbook header button { font-size:24px; line-height:20px; width:40px; padding:10px; }
+.guestbook section { overflow:auto; overflow-anchor:none; max-height:48dvh; overscroll-behavior:contain; }
+.guestbook ol { list-style:none; margin:0; padding:0 20px; }
+.guestbook li { padding:16px 0; border-bottom:1px solid #ffffff20; }
+.guestbook bdi,.guestbook footer span { color:var(--accent); font-size:13px; font-weight:700; }
+.guestbook time,.guestbook small { color:#bdc6bf; font-size:12px; margin-inline-start:10px; }
+.guestbook p { margin:6px 0 0; line-height:1.55; font-size:15px; overflow-wrap:anywhere; user-select:text; }
+.guestbook section button:not([hidden]) { display:block; margin:12px auto; }
+.guestbook div { padding:18px; text-align:center; color:#e6e5ce; font-size:14px; }
+.guestbook form { padding:16px; background:#232e2b; }
+.guestbook input { width:100%; padding:13px; font:inherit; background:#111916; border:1px solid var(--edge); border-radius:9px; color:white; }
+.guestbook footer { margin-top:12px; }
+.guestbook footer small { margin-inline-start:auto; }
+.guestbook footer button { background:var(--accent); color:#172021; min-width:74px; }
+.guestbook button:disabled { opacity:.5; cursor:default; }

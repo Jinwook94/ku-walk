@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: KU Walk chat deployment artifacts and guest signing secret
+Parameters:
+  Stage: {Type: String, AllowedValues: [dev, prod]}
+  ManageLogsRole: {Type: String, AllowedValues: ['true', 'false'], Default: 'false'}
+Conditions:
+  NeedsLogsRole: !Equals [!Ref ManageLogsRole, 'true']
+Resources:
+  ApiLoggingRole:
+    Type: AWS::IAM::Role
+    Condition: NeedsLogsRole
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: apigateway.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs
+  ApiLoggingAccount:
+    Type: AWS::ApiGateway::Account
+    Condition: NeedsLogsRole
+    Properties:
+      CloudWatchRoleArn: !GetAtt ApiLoggingRole.Arn
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  GuestSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub '${AWS::StackName}/guest'
+      Description: !Sub KU Walk ${Stage} chat guest token signing key
+      GenerateSecretString:
+        SecretStringTemplate: '{}'
+        GenerateStringKey: guest_secret
+        PasswordLength: 64
+Outputs:
+  ArtifactBucketName: {Value: !Ref ArtifactBucket}
+  GuestSecretArn: {Value: !Ref GuestSecret}
+  ApiLoggingRoleArn:
+    Condition: NeedsLogsRole
+    Value: !GetAtt ApiLoggingRole.Arn

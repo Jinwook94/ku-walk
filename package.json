@@ -1,0 +1,49 @@
+{
+  "name": "ku-walk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Unlicense",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:lan": "vite --host 0.0.0.0 --strictPort",
+    "bake:shops": "node scripts/bake-ku-shops.mjs",
+    "bake:world": "node scripts/bake-ku-world.mjs",
+    "build": "tsc --noEmit && npm run bake:world && npm run bake:shops && npm run bake:gpu && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "preview:lan": "vite preview --host 0.0.0.0 --strictPort",
+    "verify:data": "python3 scripts/verify_world.py",
+    "verify:i18n": "node scripts/verify-i18n.mjs",
+    "verify:archive": "node scripts/verify-world-archive.mjs && node scripts/verify-world-tiles.mjs",
+    "verify:world-stream": "node scripts/verify-world-stream.mjs",
+    "measure:android": "node scripts/measure-android.mjs",
+    "verify:stream": "node scripts/verify-shop-stream.mjs",
+    "verify:mobile-memory": "node scripts/verify-mobile-memory.mjs",
+    "verify:render": "node scripts/verify-render-performance.mjs",
+    "verify:turns": "node scripts/verify-camera-turns.mjs",
+    "verify:traffic": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test scripts/verify-traffic.mjs",
+    "audit:ku-floors": "node scripts/audit-ku-floors.mjs",
+    "verify:ku-floors": "node --test scripts/verify-ku-road-coverage.mjs",
+    "verify:ku-approach": "node --test scripts/verify-ku-approach.mjs",
+    "verify:state": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test scripts/verify-state.mjs scripts/verify-seoul-lighting.mjs scripts/verify-street-motion.mjs scripts/verify-ku-dakjang.mjs scripts/verify-ku-future-plaza.mjs scripts/verify-ku-hana-campus.mjs",
+    "audit:ku-memory": "node scripts/audit-ku-memory.mjs",
+    "bake:gpu": "node scripts/bake-gpu-textures.mjs",
+    "verify:ku-memory": "node --test scripts/verify-ku-memory.mjs",
+    "verify:ku-science-memory": "node scripts/verify-ku-science-memory.mjs",
+    "measure:ku-memory": "node scripts/measure-ku-memory.mjs"
+  },
+  "dependencies": {
+    "meshoptimizer": "1.1.1",
+    "suncalc": "2.1.4",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gpu-tex-enc/basis": "1.16.4",
+    "@types/three": "^0.187.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.59.1",
+    "sharp": "0.34.5",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1"
+  }
+}

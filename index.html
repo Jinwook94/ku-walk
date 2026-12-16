@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ko" dir="ltr" data-i18n-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+  <meta name="theme-color" content="#121719">
+  <meta name="description" content="서울의 실제 도로와 지형을 따라 고려대학교와 안암동을 둘러보세요." data-i18n-content="description">
+  <link rel="canonical" href="https://ku-walk.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="고려대 산책">
+  <meta property="og:title" content="고려대 산책">
+  <meta property="og:description" content="고려대학교와 안암동을 자유롭게 거닐어 보세요.">
+  <meta property="og:url" content="https://ku-walk.com/">
+  <meta property="og:image" content="https://ku-walk.com/og-korea-univ-walk-v1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="밤하늘 아래 불을 밝힌 고려대학교 정문과 고려대 산책 제목">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="고려대 산책">
+  <meta name="twitter:description" content="고려대학교와 안암동을 자유롭게 거닐어 보세요.">
+  <meta name="twitter:image" content="https://ku-walk.com/og-korea-univ-walk-v1.jpg">
+  <meta name="twitter:image:alt" content="밤하늘 아래 불을 밝힌 고려대학교 정문과 고려대 산책 제목">
+  <link rel="icon" type="image/png" sizes="64x64" href="/ku-tiger-v1.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/ku-touch-v1.png">
+  <link rel="stylesheet" href="/src/startup.css">
+  <title data-i18n="appTitle">고려대 산책</title>
+</head>
+<body>
+  <main id="app" inert>
+    <canvas id="scene" aria-label="서울 3D 주행 화면" data-i18n-aria="scene"></canvas>
+    <header class="topbar">
+      <div class="location-tools">
+        <button class="place-trigger" id="places" type="button" aria-label="장소 이동" data-i18n-aria="places" aria-describedby="place" aria-expanded="false" aria-controls="places-panel" data-analytics-button="open_places" data-analytics-label="장소 이동" data-analytics-section="toolbar">
+          <span id="place" aria-live="polite" data-geo-text="고려대학교">고려대학교</span>
+          <svg class="place-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </button>
+        <div class="toolbar-actions">
+          <button id="light" type="button" aria-label="시간대" title="시간대 (L)" data-i18n-title="timeOfDay" data-i18n-key="L" data-analytics-button="change_time_of_day" data-analytics-label="시간대 변경" data-analytics-section="toolbar">
+            <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            <span id="light-label" class="toolbar-label">시간대</span> <kbd>L</kbd>
+          </button>
+          <button id="reset" type="button" aria-label="출발점" data-i18n-aria="reset" title="출발점으로 (R)" data-i18n-title="reset" data-i18n-key="R" data-analytics-button="reset_spawn" data-analytics-label="출발점" data-analytics-section="toolbar">
+            <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 2c5-5 9 5 14 0v10c-5 5-9-5-14 0"/></svg>
+            <span class="toolbar-label" data-i18n="reset">출발점</span> <kbd>R</kbd>
+          </button>
+        </div>
+      </div>
+      <section class="float-panel places-panel" id="places-panel" aria-label="장소 이동" data-i18n-aria="places" hidden>
+        <nav class="scene-links region-links" aria-label="지역 선택" data-i18n-aria="regions">
+          <button type="button" data-campus-tab="humanities" data-geo-text="고려대 문캠" aria-pressed="true">고려대 문캠</button>
+          <button type="button" data-campus-tab="science" data-geo-text="고려대 이캠" aria-pressed="false">고려대 이캠</button>
+          <button type="button" data-campus-tab="nakseongdae" data-geo-text="낙성대" aria-pressed="false">낙성대</button>
+        </nav>
+        <nav class="scene-links" aria-label="이동할 장소" data-i18n-aria="destinations">
+          <div class="scene-group" data-campus="nakseongdae" hidden>
+            <button type="button" data-scene="snu-exit3" data-geo-text="서울대입구역" data-analytics-button="select_location" data-analytics-section="locations">서울대입구역</button>
+            <button type="button" data-scene="naks-exit1" data-geo-text="낙성대역 1번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 1번 출구</button>
+            <button type="button" data-scene="naks-exit2" data-geo-text="낙성대역 2번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 2번 출구</button>
+            <button type="button" data-scene="naks-exit3" data-geo-text="낙성대역 3번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 3번 출구</button>
+            <button type="button" data-scene="naks-exit4" data-geo-text="낙성대역 4번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 4번 출구</button>
+            <button type="button" data-scene="naks-exit5" data-geo-text="낙성대역 5번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 5번 출구</button>
+            <button type="button" data-scene="naks-exit6-front" data-geo-text="낙성대역 6번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 6번 출구</button>
+            <button type="button" data-scene="naks-exit7" data-geo-text="낙성대역 7번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 7번 출구</button>
+            <button type="button" data-scene="naks-exit8" data-geo-text="낙성대역 8번 출구" data-analytics-button="select_location" data-analytics-section="locations">낙성대역 8번 출구</button>
+            <button type="button" data-scene="naks-exit4-street" data-geo-text="4번 출구 앞거리" data-analytics-button="select_location" data-analytics-section="locations">4번 출구 앞거리</button>
+            <button type="button" data-scene="sarosu" data-geo-text="샤로수길" data-analytics-button="select_location" data-analytics-section="locations">샤로수길</button>
+            <button type="button" data-scene="inheon-market" data-geo-text="인헌시장" data-analytics-button="select_location" data-analytics-section="locations">인헌시장</button>
+            <button type="button" data-scene="sadang-exit3" data-geo-text="사당역" data-analytics-button="select_location" data-analytics-section="locations">사당역</button>
+            <button type="button" data-scene="namseoul-museum" data-geo-text="남서울미술관" data-analytics-button="select_location" data-analytics-section="locations">남서울미술관</button>
+            <button type="button" data-scene="sadang-bus-boarding" data-geo-text="사당역 중앙정류소" data-analytics-button="select_location" data-analytics-section="locations">사당역 중앙정류소</button>
+          </div>
+          <div class="scene-group" data-campus="science" hidden>
+            <button type="button" data-scene="ku-sci-a03" data-geo-text="자연계 정문" data-analytics-button="select_location" data-analytics-section="locations">자연계 정문</button>
+            <button type="button" data-scene="ku-sci-life-east" data-geo-text="생명과학관 동관" data-analytics-button="select_location" data-analytics-section="locations">생명과학관 동관</button>
+            <button type="button" data-scene="ku-sci-life-west" data-geo-text="생명과학관 서관" data-analytics-button="select_location" data-analytics-section="locations">생명과학관 서관</button>
+            <button type="button" data-scene="ku-sci-hana-square" data-geo-text="하나스퀘어" data-analytics-button="select_location" data-analytics-section="locations">하나스퀘어</button>
+            <button type="button" data-scene="ku-sci-library" data-geo-text="과학도서관" data-analytics-button="select_location" data-analytics-section="locations">과학도서관</button>
+            <button type="button" data-scene="ku-sci-asan" data-geo-text="아산이학관" data-analytics-button="select_location" data-analytics-section="locations">아산이학관</button>
+          </div>
+          <div class="scene-group" data-campus="humanities">
+            <button type="button" data-scene="ku-main-gate" data-geo-text="정문" data-analytics-button="select_location" data-analytics-section="locations">정문</button>
+            <button type="button" data-scene="ku-central-plaza" data-geo-text="중앙광장" data-analytics-button="select_location" data-analytics-section="locations">중앙광장</button>
+            <button type="button" data-scene="ku-main-hall-front" data-geo-text="본관" data-analytics-button="select_location" data-analytics-section="locations">본관</button>
+            <button type="button" data-scene="ku-plaza-east-stairs" data-geo-text="중광지하 우측 입구" data-analytics-button="select_location" data-analytics-section="locations">중광지하 우측 입구</button>
+            <button type="button" data-scene="ku-centennial" data-geo-text="백주년기념삼성관" data-analytics-button="select_location" data-analytics-section="locations">백주년기념삼성관</button>
+            <button type="button" data-scene="ku-west-hall" data-geo-text="서관" data-analytics-button="select_location" data-analytics-section="locations">서관</button>
+          </div>
+          <div class="scene-group" data-campus="science" hidden>
+            <button type="button" data-scene="ku-sci-songhyun" data-geo-text="송현스퀘어" data-analytics-button="select_location" data-analytics-section="locations">송현스퀘어</button>
+            <button type="button" data-scene="ku-sci-aegineung" data-geo-text="애기능동산" data-analytics-button="select_location" data-analytics-section="locations">애기능동산</button>
+            <button type="button" data-scene="ku-sci-nobel" data-geo-text="노벨 광장" data-analytics-button="select_location" data-analytics-section="locations">노벨 광장</button>
+            <button type="button" data-scene="ku-sci-east-board" data-geo-text="대자보" data-analytics-button="select_location" data-analytics-section="locations">대자보</button>
+            <button type="button" data-scene="ku-sci-jung" data-geo-text="정운오IT교양관" data-analytics-button="select_location" data-analytics-section="locations">정운오IT교양관</button>
+            <button type="button" data-scene="ku-sci-future" data-geo-text="미래융합기술관" data-analytics-button="select_location" data-analytics-section="locations">미래융합기술관</button>
+            <button type="button" data-scene="ku-sci-woojung" data-geo-text="우정정보관" data-analytics-button="select_location" data-analytics-section="locations">우정정보관</button>
+          </div>
+          <div class="scene-group" data-campus="science" hidden>
+            <button type="button" data-scene="ku-sci-hana-science" data-geo-text="하나과학관" data-analytics-button="select_location" data-analytics-section="locations">하나과학관</button>
+            <button type="button" data-scene="ku-sci-basic-science" data-geo-text="기초과학관" data-analytics-button="select_location" data-analytics-section="locations">기초과학관</button>
+            <button type="button" data-scene="ku-sci-industry" data-geo-text="산학관" data-analytics-button="select_location" data-analytics-section="locations">산학관</button>
+            <button type="button" data-scene="ku-sci-engineering" data-geo-text="공학관" data-analytics-button="select_location" data-analytics-section="locations">공학관</button>
+            <button type="button" data-scene="ku-sci-creative" data-geo-text="창의관" data-analytics-button="select_location" data-analytics-section="locations">창의관</button>
+            <button type="button" data-scene="ku-sci-new-engineering" data-geo-text="신공학관" data-analytics-button="select_location" data-analytics-section="locations">신공학관</button>
+          </div>
+          <div class="scene-group" data-campus="shared">
+            <button type="button" data-scene="anam-exit2" data-geo-text="안암역 2번 출구" data-analytics-button="select_location" data-analytics-section="locations">안암역 2번 출구</button>
+            <button type="button" data-scene="chamsari-gil" data-geo-text="참살이길 입구" data-analytics-button="select_location" data-analytics-section="locations">참살이길 입구</button>
+            <button type="button" data-scene="chamsari-anam-five-way" data-geo-text="안암 오거리" data-analytics-button="select_location" data-analytics-section="locations">안암 오거리</button>
+            <button type="button" data-scene="gaeunsa-gil" data-geo-text="개운사길 입구" data-analytics-button="select_location" data-analytics-section="locations">개운사길 입구</button>
+            <button type="button" data-scene="anam-dormitory" data-geo-text="안암학사 입구" data-analytics-button="select_location" data-analytics-section="locations">안암학사 입구</button>
+            <button type="button" data-scene="hwajeong-gymnasium" data-geo-text="화정체육관" data-analytics-button="select_location" data-analytics-section="locations">화정체육관</button>
+          </div>
+          <div class="scene-group" data-campus="humanities">
+            <button type="button" data-scene="ku-politics-rear-gate" data-geo-text="정경대 후문" data-analytics-button="select_location" data-analytics-section="locations">정경대 후문</button>
+            <button type="button" data-scene="ku-political-gate-board-upper" data-geo-text="대자보" data-analytics-button="select_location" data-analytics-section="locations">대자보</button>
+            <button type="button" data-scene="ku-media-hall" data-geo-text="미디어관" data-analytics-button="select_location" data-analytics-section="locations">미디어관</button>
+            <button type="button" data-scene="ku-international" data-geo-text="국제관" data-analytics-button="select_location" data-analytics-section="locations">국제관</button>
+          </div>
+          <div class="scene-group" data-campus="humanities">
+            <button type="button" data-scene="ku-democracy-plaza" data-geo-text="민주광장" data-analytics-button="select_location" data-analytics-section="locations">민주광장</button>
+            <button type="button" data-scene="ku-woodang-entrance" data-geo-text="우당교양관" data-analytics-button="select_location" data-analytics-section="locations">우당교양관</button>
+            <button type="button" data-scene="ku-student-union-entrance" data-geo-text="학생회관" data-analytics-button="select_location" data-analytics-section="locations">학생회관</button>
+            <button type="button" data-scene="ku-memorial-hall" data-geo-text="4.18 기념관" data-analytics-button="select_location" data-analytics-section="locations">4.18 기념관</button>
+            <button type="button" data-scene="ku-dakjang-court" data-geo-text="닭장" data-analytics-button="select_location" data-analytics-section="locations">닭장</button>
+            <button type="button" data-scene="ku-future-front" data-geo-text="SK 미래관" data-analytics-button="select_location" data-analytics-section="locations">SK 미래관</button>
+          </div>
+          <div class="scene-group" data-campus="humanities">
+            <button type="button" data-scene="ku-station-exit1" data-geo-text="고려대역 1번 출구" data-analytics-button="select_location" data-analytics-section="locations">고려대역 1번 출구</button>
+            <button type="button" data-scene="ku-business" data-geo-text="경영본관" data-analytics-button="select_location" data-analytics-section="locations">경영본관</button>
+            <button type="button" data-scene="ku-hyundai" data-geo-text="현대자동차경영관" data-analytics-button="select_location" data-analytics-section="locations">현대자동차경영관</button>
+            <button type="button" data-scene="ku-haesong" data-geo-text="해송법학도서관" data-analytics-button="select_location" data-analytics-section="locations">해송법학도서관</button>
+            <button type="button" data-scene="ku-library" data-geo-text="중앙도서관" data-analytics-button="select_location" data-analytics-section="locations">중앙도서관</button>
+            <button type="button" data-scene="ku-old-law" data-geo-text="법학관 구관" data-analytics-button="select_location" data-analytics-section="locations">법학관 구관</button>
+            <button type="button" data-scene="ku-law-gate" data-geo-text="법대 후문" data-analytics-button="select_location" data-analytics-section="locations">법대 후문</button>
+          </div>
+        </nav>
+      </section>
+      <div class="utilities">
+        <span id="online-count" role="img" aria-hidden="true" tabindex="-1"></span>
+        <button class="icon-button" id="map-toolbar" type="button" aria-haspopup="dialog" aria-controls="world-map" aria-label="전체 지도 열기" data-i18n-aria="openMap" title="전체 지도" data-i18n-title="fullMap" disabled data-analytics-button="open_world_map" data-analytics-label="전체 지도" data-analytics-section="map">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
+        </button>
+        <button class="icon-button" id="sound" type="button" aria-label="소리 설정" data-i18n-aria="soundSettings" title="소리 설정" data-i18n-title="soundSettings" aria-expanded="false" aria-controls="sound-panel" data-analytics-button="open_sound" data-analytics-label="소리 설정" data-analytics-section="toolbar">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4Z"/>
+            <path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+            <path class="sound-muted" d="m16 10 5 5m0-5-5 5"/>
+          </svg>
+        </button>
+        <section class="float-panel sound-panel" id="sound-panel" aria-labelledby="sound-title" hidden>
+          <div class="sound-heading">
+            <h2 id="sound-title"><span data-i18n="sound">사운드</span></h2>
+            <button id="mute-sound" type="button" aria-label="음소거" data-i18n-aria="mute" aria-pressed="false" data-analytics-button="toggle_mute" data-analytics-label="음소거 전환" data-analytics-section="sound"><span data-i18n="enableSound">소리 켜기</span></button>
+          </div>
+          <label for="effects-volume"><span data-i18n="effects">효과음</span> <input id="effects-volume" type="range" min="0" max="100" value="72"></label>
+          <label for="music-volume"><span data-i18n="music">배경음악</span> <input id="music-volume" type="range" min="0" max="100" value="65"></label>
+          <p id="sound-status" role="status"><span data-i18n="startSound">게임을 조작하거나 버튼을 눌러 시작하세요.</span></p>
+        </section>
+        <!-- TODO: 성능 정보 버튼을 임시로 숨겨둔다. 렌더링 정보가 필요하면 아래 버튼의 주석을 해제한다. -->
+        <!--
+        <button class="icon-button" id="performance" type="button" aria-label="성능 정보" data-i18n-aria="performance" title="성능 정보" data-i18n-title="performance" aria-expanded="false" aria-controls="metrics" data-analytics-button="open_performance" data-analytics-label="성능 정보" data-analytics-section="toolbar">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg>
+        </button>
+        -->
+        <section class="float-panel" id="metrics" aria-labelledby="metrics-title" hidden>
+          <h2 id="metrics-title"><span data-i18n="rendering">렌더링</span></h2>
+          <dl>
+            <dt>FPS</dt><dd id="fps">—</dd>
+            <dt><span data-i18n="frameMedian">프레임 시간 중앙값</span></dt><dd id="p50">—</dd>
+            <dt><span data-i18n="frameP95">프레임 시간 95분위</span></dt><dd id="p95">—</dd>
+            <dt><span data-i18n="draws">드로 콜 · 삼각형</span></dt><dd id="draws">—</dd>
+            <dt><span data-i18n="resolution">렌더 해상도</span></dt><dd id="resolution">—</dd>
+          </dl>
+          <label class="quality"><span data-i18n="quality">품질</span> <select id="quality"><option value="auto" data-i18n="auto">자동</option><option value="sharp" data-i18n="sharp">선명</option><option value="fast" data-i18n="fast">빠름</option></select></label>
+        </section>
+        <button class="icon-button" id="chat" type="button" aria-label="전체 채팅" data-i18n-aria="chatTitle" title="전체 채팅" data-i18n-title="chatTitle" aria-expanded="false" aria-controls="chat-panel" data-analytics-button="open_chat" data-analytics-label="전체 채팅" data-analytics-section="toolbar">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Zm4 4h8m-8 3h6"/></svg>
+          <span id="chat-unread" aria-hidden="true" hidden></span>
+        </button>
+        <section class="float-panel chat-panel" id="chat-panel" aria-labelledby="chat-title" hidden>
+          <header class="chat-header">
+            <h2 id="chat-title" data-i18n="chatTitle">전체 채팅</h2>
+            <div class="chat-status-row"><span id="chat-status" role="status"></span><bdi id="chat-nickname"></bdi></div>
+          </header>
+          <div class="chat-history">
+            <ol id="chat-messages" tabindex="0" role="log" aria-live="polite" aria-labelledby="chat-title"></ol>
+            <div class="chat-history-feedback">
+              <span id="chat-history-loading" role="status" data-i18n="chatHistoryLoading" hidden>이전 메시지 불러오는 중…</span>
+              <button id="chat-history-retry" type="button" data-i18n="chatHistoryRetry" hidden data-analytics-button="retry_chat_history" data-analytics-label="이전 메시지 다시 불러오기" data-analytics-section="chat">이전 메시지 다시 불러오기</button>
+            </div>
+            <p id="chat-empty" data-i18n="chatEmpty" hidden>첫 메시지를 보내보세요.</p>
+          </div>
+          <form id="chat-form">
+            <textarea id="chat-input" rows="1" aria-label="메시지" data-i18n-aria="chatInput"></textarea>
+            <button id="chat-send" type="submit" aria-label="보내기" data-i18n-aria="chatSend" disabled data-analytics-button="send_chat" data-analytics-label="채팅 보내기" data-analytics-section="chat">
+              <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 15-7-5 16-3-7-7-2Zm7 2 8-9"/></svg>
+            </button>
+            <p id="chat-notice" role="status"></p>
+          </form>
+        </section>
+        <button class="icon-button" id="help" type="button" aria-label="조작법" data-i18n-aria="help" title="조작법" data-i18n-title="help" aria-expanded="false" aria-controls="help-panel" data-analytics-button="open_help" data-analytics-label="조작법" data-analytics-section="toolbar">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.5 9a2.5 2.5 0 0 1 5 .25c0 1.7-2.5 2.2-2.5 4M12 16.5h.01"/>
+          </svg>
+        </button>
+        <section class="float-panel" id="help-panel" aria-labelledby="help-title" hidden>
+          <h2 id="help-title"><span data-i18n="help">조작법</span></h2>
+          <label class="control-layout" for="control-layout">
+            <span data-i18n="controlLayout">조작 UI</span>
+            <select id="control-layout">
+              <option value="auto" data-i18n="auto">자동</option>
+              <option value="touch" data-i18n="touch">터치</option>
+              <option value="keyboard" data-i18n="keyboard">키보드</option>
+            </select>
+          </label>
+          <p class="touch-help"><span data-i18n="touchHelp">운전은 왼쪽 화살표로 조향하고 오른쪽 페달로 속도를 조절합니다. 정지한 뒤 브레이크를 다시 누르면 후진합니다. 비행은 왼쪽 화살표로 이동하고 오른쪽 버튼으로 고도를 조절합니다. 도보는 조이스틱으로 이동하고 오른쪽 버튼으로 걷기와 뛰기를 바꿉니다.</span></p>
+          <div class="camera-zoom-control" id="camera-zoom" role="group" aria-label="카메라 줌" data-i18n-aria="cameraZoom">
+            <div class="camera-zoom-label"><span><span data-i18n="cameraZoom">카메라 줌</span></span><small><span data-i18n="zoomGestures">휠 · 핀치 · + / −</span></small></div>
+            <button type="button" data-camera-zoom="out" aria-label="카메라 축소" data-i18n-aria="cameraOut" title="축소 (−)" data-i18n-title="cameraOut" data-i18n-key="−" data-analytics-button="camera_zoom_out" data-analytics-label="카메라 축소" data-analytics-section="camera">−</button>
+            <button type="button" data-camera-zoom="in" aria-label="카메라 확대" data-i18n-aria="cameraIn" title="확대 (+)" data-i18n-title="cameraIn" data-i18n-key="+" data-analytics-button="camera_zoom_in" data-analytics-label="카메라 확대" data-analytics-section="camera">+</button>
+          </div>
+          <dl>
+            <dt><kbd>W A S D</kbd> / <kbd>↑ ← ↓ →</kbd></dt><dd><span data-i18n="moveDrive">이동·운전</span></dd>
+            <dt><kbd>Shift</kbd> + <kbd>W</kbd> / <kbd>↑</kbd></dt><dd><span data-i18n="boostHelp">운전 가속 · 최고 180 km/h</span></dd>
+            <dt><kbd>Space</kbd></dt><dd><span data-i18n="brakeRise">브레이크 / 점프 / 비행 상승</span></dd>
+            <dt><kbd>Q</kbd> / <kbd>E</kbd></dt><dd><span data-i18n="flyVertical">비행 하강 / 상승</span></dd>
+            <dt><span data-i18n="drag">화면 드래그</span></dt><dd><span data-i18n="look">시점 회전</span></dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd><span data-i18n="modeHelp">운전 / 도보 / 비행</span></dd>
+            <dt><kbd>F</kbd></dt><dd><span data-i18n="stationHelp">역 출입구에서 대합실 입장·퇴장</span></dd>
+            <dt><kbd>G</kbd></dt><dd><span data-i18n="passageHelp">가까운 계단·연결 통로로 이동</span></dd>
+            <dt><kbd>R</kbd> / <kbd>L</kbd></dt><dd><span data-i18n="resetLight">출발점 / 시간대</span></dd>
+            <dt><kbd>H</kbd> / <kbd>M</kbd></dt><dd><span data-i18n="hornMute">경적 / 음소거</span></dd>
+          </dl>
+        </section>
+      </div>
+    </header>
+    <nav class="view-controls" aria-label="탐색 시점" data-i18n-aria="modeHeading">
+      <button data-mode="drive" aria-pressed="true" data-analytics-button="select_drive" data-analytics-label="운전" data-analytics-section="controls"><span data-i18n="drive">운전</span> <kbd>1</kbd></button>
+      <button data-mode="walk" aria-pressed="false" data-analytics-button="select_walk" data-analytics-label="도보" data-analytics-section="controls"><span data-i18n="walk">도보</span> <kbd>2</kbd></button>
+      <button data-mode="fly" aria-pressed="false" data-analytics-button="select_fly" data-analytics-label="비행" data-analytics-section="controls"><span data-i18n="fly">비행</span> <kbd>3</kbd></button>
+    </nav>
+    <div class="keyboard-hints">
+      <p class="boost-hint"><kbd>Shift</kbd> <span data-i18n="boost">더 빠르게</span></p>
+      <button id="jump" type="button" class="boost-hint" aria-keyshortcuts="Space" hidden><kbd>Space</kbd> <span data-i18n="jump">점프</span></button>
+      <div id="flight-controls" role="group" aria-label="비행 하강 / 상승" data-i18n-aria="flyVertical" hidden>
+        <button type="button" aria-keyshortcuts="Q" aria-label="하강" title="하강" data-i18n-aria="descend" data-i18n-title="descend">
+          <kbd>Q</kbd><svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>
+        </button>
+        <bdi>0 m</bdi>
+        <button type="button" aria-keyshortcuts="E" aria-label="상승" title="상승" data-i18n-aria="ascend" data-i18n-title="ascend">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg><kbd>E</kbd>
+        </button>
+      </div>
+    </div>
+    <p id="landscape-hint" class="landscape-hint" role="status"></p>
+    <div class="map-view" aria-label="현재 위치" data-i18n-aria="position">
+      <div class="map-surface">
+        <canvas id="minimap" width="320" height="224" aria-label="현재 위치와 주변 도로" data-i18n-aria="minimap"></canvas>
+        <button class="map-expand map-icon-button" id="map-expand" type="button" aria-haspopup="dialog" aria-controls="world-map" aria-label="전체 지도 열기" data-i18n-aria="openMap" title="전체 지도" data-i18n-title="fullMap" disabled data-analytics-button="open_world_map" data-analytics-label="전체 지도" data-analytics-section="map">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="speed-line"><span id="road" data-i18n="freeDrive">자유 주행</span><output id="speed">0</output><span class="unit">km/h</span></div>
+    </div>
+    <div class="quick-actions">
+      <p id="metro-status" role="status" hidden></p>
+      <button id="metro" type="button" hidden data-analytics-button="toggle_metro" data-analytics-label="대합실 입장·퇴장" data-analytics-section="game">대합실 입장<kbd>F</kbd></button>
+      <button id="metro-stairs" type="button" hidden data-analytics-button="use_metro_passage" data-analytics-label="역 통로 이동" data-analytics-section="game">계단 이동<kbd>G</kbd></button>
+    </div>
+    <div class="touch-controls" id="touch-controls" data-input-mode="drive" role="group" aria-label="터치 조작" data-i18n-aria="touchControls">
+      <div class="touch-pad" role="group" aria-label="이동 조이스틱" data-i18n-aria="joystick">
+        <span class="touch-thumb" aria-hidden="true"></span>
+      </div>
+      <div class="touch-directions" role="group" aria-label="방향 조작" data-i18n-aria="directionControls">
+        <button type="button" data-direction="up" aria-label="앞으로" data-i18n-aria="moveForward"></button>
+        <button type="button" data-direction="left" aria-label="왼쪽" data-i18n-aria="moveLeft"><span aria-hidden="true" data-i18n="moveLeft">왼쪽</span></button>
+        <button type="button" data-direction="right" aria-label="오른쪽" data-i18n-aria="moveRight"><span aria-hidden="true" data-i18n="moveRight">오른쪽</span></button>
+        <button type="button" data-direction="down" aria-label="뒤로" data-i18n-aria="moveBackward"></button>
+      </div>
+      <div>
+        <div class="touch-pedals drive-pedals">
+          <button type="button" data-pedal="brake" aria-label="브레이크 / 후진" data-i18n-aria="brakeReverse" data-analytics-button="press_brake" data-analytics-label="브레이크" data-analytics-section="controls">
+            <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v6H5zM9 11v2m3-2v2m3-2v2"/></svg>
+            <span data-i18n="brake">브레이크</span><small data-i18n="reverse">후진</small>
+          </button>
+          <button type="button" data-pedal="accelerate" data-analytics-button="press_accelerate" data-analytics-label="가속" data-analytics-section="controls">
+            <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3.5" width="7" height="17" rx="2" transform="rotate(16 12 12)"/><path d="m12.75 9-.3 1.05m-.73 2.55-.3 1.05"/></svg>
+            <span data-i18n="accelerate">가속</span>
+          </button>
+        </div>
+        <div class="touch-pedals walk-actions">
+          <button type="button" id="walk-pace" data-analytics-button="toggle_walk_pace" data-analytics-label="걷기·뛰기 전환" data-analytics-section="controls">
+            <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4" r="2"/><path d="m5 10 4-3 4 1 3 5 4 1m-7-6-3 7 4 2 1 5m-5-7-4 5H2"/></svg>
+            <span data-i18n="run">뛰기</span>
+            <span data-i18n="walkPace">걷기</span>
+          </button>
+        </div>
+        <div class="touch-pedals fly-pedals">
+          <button type="button" data-pedal="rise" data-analytics-button="press_rise" data-analytics-label="상승" data-analytics-section="controls"><svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12m-6-6v12"/></svg><span data-i18n="ascend">상승</span></button>
+          <button type="button" data-pedal="descend" data-analytics-button="press_descend" data-analytics-label="하강" data-analytics-section="controls"><svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg><span data-i18n="descend">하강</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="loading" id="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="load-message"></span><button id="retry" type="button" hidden data-analytics-button="retry_region_load" data-analytics-label="지역 다시 불러오기" data-analytics-section="game"><span data-i18n="retry">다시 불러오기</span></button></div>
+    <dialog class="world-map" id="world-map" aria-labelledby="map-title">
+      <div class="world-map-layout">
+        <header class="world-map-header">
+          <h2 id="map-title"><span data-i18n="map">지도</span></h2>
+          <div class="world-map-header-actions">
+            <a class="map-icon-button" href="./data-sources.html" data-analytics-button="open_data_sources" data-analytics-label="지도 출처" data-analytics-section="map" aria-label="지도 출처 및 재현 범위" data-i18n-aria="sources" title="지도 출처" data-i18n-title="sourcesShort">
+              <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+            </a>
+            <form method="dialog">
+              <button class="map-icon-button" type="submit" title="닫기 (Esc)" data-i18n-title="closeMap" data-i18n-key="Esc" aria-label="지도 닫기" data-i18n-aria="closeMap" autofocus data-analytics-button="close_world_map" data-analytics-label="지도 닫기" data-analytics-section="map">
+                <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </form>
+          </div>
+        </header>
+        <div class="world-map-surface">
+          <canvas id="world-map-canvas" tabindex="0" aria-label="지도. 방향키로 이동하고 더하기와 빼기로 확대하거나 축소합니다." data-i18n-aria="mapKeys"></canvas>
+          <div class="world-map-actions" role="group" aria-label="지도 조작" data-i18n-aria="mapControls">
+            <div class="map-zoom">
+              <button class="map-icon-button" type="button" data-map-action="zoom-in" aria-label="지도 확대" data-i18n-aria="mapIn" title="확대 (+)" data-i18n-title="mapIn" data-i18n-key="+" data-analytics-button="map_zoom_in" data-analytics-label="지도 확대" data-analytics-section="map">
+                <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7v14"/></svg>
+              </button>
+              <button class="map-icon-button" type="button" data-map-action="zoom-out" aria-label="지도 축소" data-i18n-aria="mapOut" title="축소 (-)" data-i18n-title="mapOut" data-i18n-key="−" data-analytics-button="map_zoom_out" data-analytics-label="지도 축소" data-analytics-section="map">
+                <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+              </button>
+            </div>
+            <button class="map-icon-button" type="button" data-map-action="center" aria-label="현재 위치로" data-i18n-aria="mapCenter" title="현재 위치로 (Home)" data-i18n-title="mapCenter" data-i18n-key="Home" data-analytics-button="map_center" data-analytics-label="현재 위치로" data-analytics-section="map">
+              <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg>
+            </button>
+            <button class="map-icon-button" type="button" data-map-action="fit" aria-label="전체 범위 보기" data-i18n-aria="mapFit" title="전체 범위" data-i18n-title="mapFit" data-analytics-button="map_fit" data-analytics-label="전체 범위 보기" data-analytics-section="map">
+              <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+            </button>
+          </div>
+        </div>
+        <ul class="map-legend" id="map-legend" aria-label="지도 범례" data-i18n-aria="legend">
+          <li><i class="legend-player" aria-hidden="true"></i><span data-i18n="position">현재 위치</span></li>
+          <li class="street-legend"><i class="legend-station" aria-hidden="true"></i><span data-i18n="subwayStation">지하철역</span></li>
+          <li class="street-legend"><i class="legend-exit" aria-hidden="true" data-i18n-number="6">6</i><span data-i18n="exitNumber">출구 번호</span></li>
+          <li class="street-legend"><i class="legend-place" aria-hidden="true"></i><span data-i18n="landmarks">주요 장소</span></li>
+          <li class="street-legend" id="bike-map-legend" hidden><i class="legend-bike" aria-hidden="true"></i><span data-i18n="bikeStations">따릉이 대여소</span></li>
+          <li class="interior-legend"><i class="legend-stair" aria-hidden="true"></i><span data-i18n="stairsPassages">계단·통로</span></li>
+          <li><i class="legend-lift" aria-hidden="true"></i><span data-i18n="lift">엘리베이터</span></li>
+        </ul>
+      </div>
+    </dialog>
+  </main>
+  <section id="startup" class="startup" aria-labelledby="startup-title">
+    <picture class="startup-art" aria-hidden="true">
+      <source media="(max-aspect-ratio: 1/1)" srcset="/src/assets/loading/ku-gate-night-portrait.webp">
+      <img src="/src/assets/loading/ku-gate-night.webp" alt="" fetchpriority="high" width="1672" height="941">
+    </picture>
+    <div class="startup-content">
+      <p class="startup-destination" id="startup-destination" hidden></p>
+      <div class="startup-copy">
+        <h1 id="startup-title" data-i18n="startupTitle">고려대 산책</h1>
+        <p data-i18n="startupDescription">고려대학교와 안암동을 자유롭게 거닐어 보세요.</p>
+      </div>
+      <footer class="startup-footer">
+        <div class="startup-load">
+          <div class="startup-load-row">
+            <p id="startup-message" role="status" aria-atomic="true">게임을 시작하는 중</p>
+            <span class="startup-percent" id="startup-percent" aria-hidden="true">0%</span>
+          </div>
+          <div class="startup-progress" id="startup-progress" role="progressbar" aria-valuenow="0" aria-label="로딩 진행률" data-i18n-aria="startupProgress"></div>
+          <button type="button" id="startup-retry" hidden data-i18n="retry" data-analytics-button="retry_startup" data-analytics-label="게임 다시 불러오기" data-analytics-section="game">다시 불러오기</button>
+        </div>
+        <p class="startup-view" data-i18n="startupView">고려대학교 정문</p>
+      </footer>
+    </div>
+  </section>
+  <script type="module" src="/src/bootstrap.ts"></script>
+</body>
+</html>

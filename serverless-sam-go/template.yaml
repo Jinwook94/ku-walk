@@ -1,0 +1,340 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: KU Walk global chat, KU guestbook and daejabo hearts
+
+Parameters:
+  Stage:
+    Type: String
+    AllowedValues: [dev, prod]
+  AllowedOrigins:
+    Type: String
+    Description: Comma-separated browser origins, without paths or trailing slashes
+    AllowedPattern: 'https?://[A-Za-z0-9.-]+(:[0-9]+)?(,https?://[A-Za-z0-9.-]+(:[0-9]+)?)*'
+  GuestSecretArn:
+    Type: String
+  AnalyticsRetentionDays:
+    Type: Number
+    Default: 90
+    MinValue: 1
+    MaxValue: 365
+
+Mappings:
+  EnvironmentConfig:
+    dev: {LogRetentionDays: 14, ReservedConcurrency: 20}
+    prod: {LogRetentionDays: 30, ReservedConcurrency: 50}
+
+Conditions:
+  IsProd: !Equals [!Ref Stage, prod]
+
+Resources:
+  ChatApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: '$request.body.action'
+
+  ChatAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/apigateway/${AWS::StackName}-access
+      RetentionInDays: !FindInMap [EnvironmentConfig, !Ref Stage, LogRetentionDays]
+
+  ChatStage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: [ConnectRoute, DisconnectRoute, DefaultRoute, JoinRoute, HistoryRoute, SendRoute, BoardPostRoute, BoardHistoryRoute, HeartCountsRoute, HeartAddRoute, PingRoute, InvokeChat]
+    Properties:
+      ApiId: !Ref ChatApi
+      StageName: !Ref Stage
+      AutoDeploy: true
+      DefaultRouteSettings:
+        DataTraceEnabled: false
+        ThrottlingBurstLimit: 40
+        ThrottlingRateLimit: 20
+      RouteSettings:
+        heartAdd: {ThrottlingBurstLimit: 200, ThrottlingRateLimit: 100}
+        heartCounts: {ThrottlingBurstLimit: 120, ThrottlingRateLimit: 60}
+      AccessLogSettings:
+        DestinationArn: !GetAtt ChatAccessLogs.Arn
+        Format: >-
+          {"requestId":"$context.requestId","connectionId":"$context.connectionId","routeKey":"$context.routeKey","eventType":"$context.eventType","status":"$context.status","integrationLatency":"$context.integrationLatency"}
+
+  ChatState:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: expires_at, Enabled: true}
+
+  ChatMessages:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: expires_at, Enabled: true}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: !If [IsProd, true, false]}
+      DeletionProtectionEnabled: !If [IsProd, true, false]
+
+  ChatFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}
+      RetentionInDays: !FindInMap [EnvironmentConfig, !Ref Stage, LogRetentionDays]
+
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Ref AWS::StackName
+      CodeUri: .
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      MemorySize: 256
+      Timeout: 25
+      ReservedConcurrentExecutions: !FindInMap [EnvironmentConfig, !Ref Stage, ReservedConcurrency]
+      LoggingConfig:
+        LogGroup: !Ref ChatFunctionLogs
+      Environment:
+        Variables:
+          CHAT_ANALYTICS_ENABLED: "true"
+          CHAT_ORIGINS: !Ref AllowedOrigins
+          CHAT_STATE_TABLE: !Ref ChatState
+          CHAT_MESSAGE_TABLE: !Ref ChatMessages
+          CHAT_GUEST_SECRET: !Sub '{{resolve:secretsmanager:${GuestSecretArn}:SecretString:guest_secret}}'
+          CHAT_MANAGEMENT_ENDPOINT: !Sub https://${ChatApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Stage}
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query]
+              Resource: !GetAtt ChatState.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query]
+              Resource: !GetAtt ChatMessages.Arn
+            - Effect: Allow
+              Action: [dynamodb:BatchGetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt ChatMessages.Arn
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys: ['daejabo#hearts#*']
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource:
+                - !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ChatApi}/${Stage}/POST/@connections/*
+                - !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ChatApi}/${Stage}/DELETE/@connections/*
+
+  ChatIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ChatApi
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      IntegrationUri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ChatFunction.Arn}/invocations
+      TimeoutInMillis: 27000
+
+  InvokeChat:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ChatFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ChatApi}/${Stage}/*
+
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: '$connect', Target: !Sub 'integrations/${ChatIntegration}'}
+
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: '$disconnect', Target: !Sub 'integrations/${ChatIntegration}'}
+
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: '$default', Target: !Sub 'integrations/${ChatIntegration}'}
+
+  JoinRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: join, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  HistoryRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: history, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  SendRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: send, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  BoardPostRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: boardPost, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  BoardHistoryRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: boardHistory, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  HeartCountsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: heartCounts, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  HeartAddRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: heartAdd, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  PingRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref ChatApi, RouteKey: ping, Target: !Sub 'integrations/${ChatIntegration}'}
+
+  AnalyticsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: visitor_key, AttributeType: S}
+        - {AttributeName: event_key, AttributeType: S}
+        - {AttributeName: event_day, AttributeType: S}
+      KeySchema:
+        - {AttributeName: visitor_key, KeyType: HASH}
+        - {AttributeName: event_key, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: by_event_day
+          KeySchema:
+            - {AttributeName: event_day, KeyType: HASH}
+            - {AttributeName: event_key, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+      TimeToLiveSpecification: {AttributeName: expires_at, Enabled: true}
+
+  AnalyticsHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
+      # SAM treats an intrinsic AllowOrigins as the entire CORS object.
+      DefinitionBody:
+        openapi: 3.0.1
+        info: {title: !Sub '${AWS::StackName}-analytics', version: '1'}
+        paths: {}
+        x-amazon-apigateway-cors:
+          allowOrigins: !Split [',', !Ref AllowedOrigins]
+          allowMethods: [POST, OPTIONS]
+          allowHeaders: [Content-Type]
+
+  AnalyticsFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-analytics
+      RetentionInDays: !FindInMap [EnvironmentConfig, !Ref Stage, LogRetentionDays]
+
+  AnalyticsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-analytics
+      CodeUri: .
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      MemorySize: 256
+      Timeout: 25
+      LoggingConfig:
+        LogGroup: !Ref AnalyticsFunctionLogs
+      Environment:
+        Variables:
+          STAGE: !Ref Stage
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          ANALYTICS_TABLE: !Ref AnalyticsTable
+          ANALYTICS_RETENTION_DAYS: !Sub '${AnalyticsRetentionDays}'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt AnalyticsTable.Arn
+      Events:
+        CollectAnalytics:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnalyticsHttpApi
+            Method: POST
+            Path: /api/analytics/events
+
+  InvokeAnalyticsFromChatLogs:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AnalyticsFunction
+      Principal: !Sub logs.${AWS::Region}.${AWS::URLSuffix}
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !GetAtt ChatFunctionLogs.Arn
+
+  SubscribeChatAnalytics:
+    Type: AWS::Logs::SubscriptionFilter
+    DependsOn: InvokeAnalyticsFromChatLogs
+    Properties:
+      LogGroupName: !Ref ChatFunctionLogs
+      FilterPattern: '{ $.analytics.event = "api_called" }'
+      DestinationArn: !GetAtt AnalyticsFunction.Arn
+
+  ChatErrors:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsProd
+    Properties:
+      AlarmDescription: KU Walk chat Lambda errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ChatFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  ChatMessageWriteThrottles:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsProd
+    Properties:
+      AlarmDescription: KU Walk chat message writes throttled
+      Namespace: AWS/DynamoDB
+      MetricName: WriteThrottleEvents
+      Dimensions:
+        - Name: TableName
+          Value: !Ref ChatMessages
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  AnalyticsUrl:
+    Value: !Sub https://${AnalyticsHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/analytics/events
+  AnalyticsTableName:
+    Value: !Ref AnalyticsTable
+  ChatStateTableName:
+    Value: !Ref ChatState
+  ChatMessagesTableName:
+    Value: !Ref ChatMessages
+  WebSocketUrl:
+    Value: !Sub wss://${ChatApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Stage}
+  ChatFunctionLogGroup:
+    Value: !Ref ChatFunctionLogs
+  ChatAccessLogGroup:
+    Value: !Ref ChatAccessLogs

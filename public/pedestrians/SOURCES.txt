@@ -1,0 +1,100 @@
+KU Walk pedestrian cast
+==========================
+The four walkers and two standing characters are generated for KU Walk.
+Their positions, wardrobes and walking routes are game authored.
+
+Character generation: Ara 3D Gen, MIT, revision 1b79e5d.
+https://github.com/olatunde85/3d-gen/tree/1b79e5d
+Base mesh, skin, rigs and proxy assets: MakeHuman / MakeHuman Community, CC0 1.0.
+https://www.makehumancommunity.org/
+https://github.com/olatunde85/3d-gen/blob/1b79e5d/scripts/ASSETS_LICENSE.txt
+
+Walking motion is retargeted by Ara 3D Gen and included as part of the playable
+environment. The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+To regenerate, check out the Ara revision above, install its dependencies and
+meshoptimizer, then run its setup-assets script. From this repository run
+tsx scripts/build_pedestrian_assets.mts /path/to/ara public/pedestrians
+tsx scripts/build_pedestrian_assets.mts /path/to/ara public/pedestrians display
+The standing characters use Ara's idle motion with a KU Walk hand pose
+authored using Ara's arm IK and finger joints.
+The runtime uses the prepared assets and requires three.js only.
+
+Korea University campus students
+---------------------------------
+Eight additional generated walkers use the same Ara / CC0 base and walk
+clip described above. Install three-mesh-bvh@0.9.8 in the Ara checkout for
+the offline visibility bake. The extra tool is not shipped with the game.
+To regenerate with Snell Roundhand:
+tsx scripts/build_pedestrian_assets.mts /path/to/ara public/pedestrians students
+Append varsity to rebuild only the four jackets. The extended panel spans
+six columns and two rows starting at tile 18 in each existing 8x4 atlas.
+The panel is opaque. Its alpha channel stores material height (neutral 128,
+approximately 21 units per millimetre) for the pocket edges, snaps, rib knit,
+leather creases, armhole binding and embroidered thread. Each jacket has
+a distinct, static compression pattern between the armholes and waist.
+The varsity shader computes normals from this field in view space and uses
+the curved panel outline to separate wool sheen and leather reflections.
+The portrait tile also encodes height in alpha.
+Profile and colour comparisons are written by the render test to
+output/ku-students/jacket-*.png.
+
+The KU varsity top is built by scripts/ku-varsity.mts. The arched name uses
+five hand-drawn glyphs from scripts/ku-varsity-lettering.mts. The tiger,
+year and caption widths target approximately 44%, 9% and 68% of the name
+width in the crimson reference. These estimates include perspective and
+fabric distortion. The render test checks the decoded atlas. Original garment
+geometry and vector artwork interpreted from these product photographs:
+Crimson body, ivory sleeves, striped ribbing, arched 高麗大學校, tiger,
+1905 and Statistics & Data lettering (Wooriwear, rear detail)
+https://www.wooriwear.com/review/7926
+Black body, black sleeves and outlined K (Gwa, front view)
+https://gwa.kr/goods/view?no=224
+https://gwa.kr/data/goods/1/2017/02/224_2017021616224801.jpg
+Larger silver-white tiger, gold School of Biomedical Engineering script
+and reversed tiger shield (Gwa, back and detail views)
+https://gwa.kr/data/goods/1/2017/02/224_2017021616224881.jpg
+https://gwa.kr/data/editor/goods/1/2017/02/224_14872298276052.jpg
+The sleeve and back share a redrawn tiger with different ground colours.
+No product photographs are packaged in the game.
+
+Portraits and eyelids
+---------------------
+scripts/ku-student-faces.mts sets individual MakeHuman face modifiers and
+hair, combines the CC0 young Asian skin with Ara's lip and cheek layer, and
+uses its former overlay slot for a fourfold linear increase in face detail.
+The student's blink offsets come from the two Ara eyeBlink shapes. They
+are stored after the animation as sparse vertex IDs and XYZ offsets, then
+one byte per vertex of diffuse visibility from ku-student-occlusion.mts.
+
+Student clothing and bags
+-------------------------
+Append casual to the students command to rebuild the four everyday outfits,
+or tees for just the two oversized shirts. The apparel array assigns each
+atlas tile a role: original (0), top (1), trousers (2), footwear (3), pack
+fabric (4) or fixed pack hardware (5). The per-instance palette lives in
+src/ku-students.ts. Both levels of detail share the same outfit.
+scripts/ku-student-bags.mts adds piping, a handle, straps and zipper hardware
+to Ara's backpack. Half the casual roster carries one. Varsity wearers leave
+the back embroidery visible. The pack is excluded from baked shirt shadows.
+
+Individual faces
+----------------
+Each student base is rebuilt twice with additional MakeHuman slider offsets.
+One axis varies jaw, cheeks and head width. The other varies eyes, brows,
+nose and lips. The generator matches the fitted skin, hair and eyes by UV
+and proximity. Sparse records after visibility contain a vertex index and
+two XYZ triples of unsigned 16-bit values. Each high byte is displacement
+in 1/8000 metre units and each low byte is a normal delta in 1/96 units,
+both biased by 128. The runtime applies these before skeletal animation.
+The roster supplies independent shape weights, skin tone and hair tint.
+
+Gaze and curb motion
+--------------------
+Student packs also store Ara's idle cycle from src/core/anim/clips/basic.ts,
+sampled at 16 poses. Both walk and idle include a repeated first pose for
+linear interpolation. The interval between the clips blends the end of
+the walk into the standing pose. The attention field records neck and eye
+rig anchors. Each visible student can turn the head and eyes independently
+of the walk, using the rig weights before the normal skinning transform.

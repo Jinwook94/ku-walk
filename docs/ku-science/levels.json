@@ -1,0 +1,8 @@
+[
+  {"id":"AB-upper","name":"서관 쪽 연결교 도착 이음","x":-862,"z":424,"y":41.343,"yaw":2.094,"width":2.4,"level":"upper","paving":"A","collision":"A","status":"retired","basis":"A·B 재조사에서 지상 경사로 확인. 옛 가정값은 사용하지 않는다"},
+  {"id":"AC-lower","name":"A10 하부 차로 굴곡","x":-740,"z":496.7,"y":34.167,"yaw":-1.57,"width":3.5,"level":"lower","paving":"A","collision":"A","status":"planned","basis":"도로 90 기존 지면. 교량과 하부 유효 높이 미확인"},
+  {"id":"AC-ramp","name":"서관 앞 C02 램프 연석","x":-765.2,"z":462.6,"y":34.982,"yaw":-2.61,"width":1.7,"level":"surface","paving":"C","collision":"C","status":"planned","basis":"도로 90 굴곡. A10과 연결되는 상판 범위 미확인"},
+  {"id":"BC-B2","name":"산학관 주차장 유리문 끝","x":-922.651,"z":583.113,"y":25.38,"yaw":-1.03,"width":2,"level":"B2","paving":"C","collision":"C","status":"closed","basis":"C 로컬 (-114,-29), 각 0.15m 두 단. 미확인 주차장 내부로 진입 차단"},
+  {"id":"BC-B1","name":"아산 앞 광장 하부","x":-881.8,"z":524.3,"y":25.68,"yaw":1.04,"width":2.4,"level":"B1","paving":"C","collision":"C","status":"planned","basis":"광장 31.88에서 6.2m 하강. 실제 문과 계단참은 미확인"},
+  {"id":"CE-B1","name":"공학관 방향 광장 하부","x":-860.1,"z":580.5,"y":25.68,"yaw":0.52,"width":2.4,"level":"B1","paving":"C","collision":"C","status":"planned","basis":"C 지하 공용층 기준. 실제 문과 계단참은 미확인"}
+]
