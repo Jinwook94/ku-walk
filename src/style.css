@@ -14,6 +14,7 @@
   --hud-bottom: max(18px, env(safe-area-inset-bottom));
   --hud-top: max(18px, env(safe-area-inset-top));
   --toolbar-height: 48px;
+  --panel-width: 330px;
   --panel-top: calc(var(--hud-top) + var(--toolbar-height) + 8px);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -133,6 +134,10 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   width: fit-content; max-width: calc(100% - var(--hud-left) - var(--hud-right));
   margin: 0 auto; pointer-events: none;
 }
+.topbar:has(#performance[aria-expanded="true"]) ~ .landscape-hint {
+  inset-inline-end: calc(var(--hud-right) + var(--panel-width) + 12px);
+  max-width: calc(100% - var(--hud-left) - var(--hud-right) - var(--panel-width) - 12px);
+}
 .landscape-hint:not(:empty) {
   padding: 8px 12px; border: 1px solid var(--edge); border-radius: 9px;
   background: var(--panel); color: #f6f8f3; font-size: 12px; line-height: 1.4; text-align: center;
@@ -202,7 +207,7 @@ kbd {
 .legend-stair { background: #9ed8c4; border-radius: 50%; }
 .map-legend .legend-lift { width: 8px; height: 8px; background: #c5a7ed; transform: rotate(45deg); margin: 0 1px; }
 .float-panel {
-  top: calc(100% + 8px); inset-inline-end: 0; width: min(330px, calc(100cqw - var(--hud-left) - var(--hud-right)));
+  top: calc(100% + 8px); inset-inline-end: 0; width: min(var(--panel-width), calc(100cqw - var(--hud-left) - var(--hud-right)));
   max-height: calc(100cqh - var(--panel-top) - max(14px, env(safe-area-inset-bottom)));
   overflow: auto; overscroll-behavior: contain;
   padding: 17px 18px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px;

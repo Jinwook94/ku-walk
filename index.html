@@ -186,20 +186,6 @@
           <label for="music-volume"><span data-i18n="music">배경음악</span> <input id="music-volume" type="range" min="0" max="100" value="65"></label>
           <p id="sound-status" role="status"><span data-i18n="startSound">게임을 조작하거나 버튼을 눌러 시작하세요.</span></p>
         </section>
-        <button class="icon-button" id="performance" type="button" aria-label="성능 정보" data-i18n-aria="performance" title="성능 정보" data-i18n-title="performance" aria-expanded="false" aria-controls="metrics" data-analytics-button="open_performance" data-analytics-label="성능 정보" data-analytics-section="toolbar">
-          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg>
-        </button>
-        <section class="float-panel" id="metrics" aria-labelledby="metrics-title" hidden>
-          <h2 id="metrics-title"><span data-i18n="rendering">렌더링</span></h2>
-          <dl>
-            <dt>FPS</dt><dd id="fps">—</dd>
-            <dt><span data-i18n="frameMedian">프레임 시간 중앙값</span></dt><dd id="p50">—</dd>
-            <dt><span data-i18n="frameP95">프레임 시간 95분위</span></dt><dd id="p95">—</dd>
-            <dt><span data-i18n="draws">드로 콜 · 삼각형</span></dt><dd id="draws">—</dd>
-            <dt><span data-i18n="resolution">렌더 해상도</span></dt><dd id="resolution">—</dd>
-          </dl>
-          <label class="quality"><span data-i18n="quality">품질</span> <select id="quality"><option value="auto" data-i18n="auto">자동</option><option value="sharp" data-i18n="sharp">선명</option><option value="fast" data-i18n="fast">빠름</option></select></label>
-        </section>
         <button class="icon-button" id="chat" type="button" aria-label="전체 채팅" data-i18n-aria="chatTitle" title="전체 채팅" data-i18n-title="chatTitle" aria-expanded="false" aria-controls="chat-panel" data-analytics-button="open_chat" data-analytics-label="전체 채팅" data-analytics-section="toolbar">
           <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Zm4 4h8m-8 3h6"/></svg>
           <span id="chat-unread" aria-hidden="true" hidden></span>
@@ -224,6 +210,20 @@
             </button>
             <p id="chat-notice" role="status"></p>
           </form>
+        </section>
+        <button class="icon-button" id="performance" type="button" aria-label="성능 정보" data-i18n-aria="performance" title="성능 정보" data-i18n-title="performance" aria-expanded="false" aria-controls="metrics" data-analytics-button="open_performance" data-analytics-label="성능 정보" data-analytics-section="toolbar">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></svg>
+        </button>
+        <section class="float-panel" id="metrics" aria-labelledby="metrics-title" hidden>
+          <h2 id="metrics-title"><span data-i18n="rendering">렌더링</span></h2>
+          <dl>
+            <dt>FPS</dt><dd id="fps">—</dd>
+            <dt><span data-i18n="frameMedian">프레임 시간 중앙값</span></dt><dd id="p50">—</dd>
+            <dt><span data-i18n="frameP95">프레임 시간 95분위</span></dt><dd id="p95">—</dd>
+            <dt><span data-i18n="draws">드로 콜 · 삼각형</span></dt><dd id="draws">—</dd>
+            <dt><span data-i18n="resolution">렌더 해상도</span></dt><dd id="resolution">—</dd>
+          </dl>
+          <label class="quality"><span data-i18n="quality">품질</span> <select id="quality"><option value="auto" data-i18n="auto">자동</option><option value="sharp" data-i18n="sharp">선명</option><option value="fast" data-i18n="fast">빠름</option></select></label>
         </section>
         <button class="icon-button" id="help" type="button" aria-label="조작법" data-i18n-aria="help" title="조작법" data-i18n-title="help" aria-expanded="false" aria-controls="help-panel" data-analytics-button="open_help" data-analytics-label="조작법" data-analytics-section="toolbar">
           <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
