@@ -165,11 +165,10 @@ import {serviceTruck} from './gaeunsa-stop-layout'
 import { textileFleet,textileParking } from './gaeunsa-west-layout'
 import { prepareParking,addParkedVehicles,ParkedCar } from './parked-vehicles'
 import { sobaCars,sobaFloor,sobaParkingLevel } from './ku-soba-layout'
-import { addSamhoParkedVehicles } from './naks-samho-vehicles'
 import { createBusTraffic } from './bus-traffic'
-import { createNaksBungeoppang } from './naks-bungeoppang'
-import { createNaksLiteratureCart } from './naks-literature-cart'
-import { createBikeStations } from './bike-stations'
+import type { createNaksBungeoppang } from './naks-bungeoppang'
+import type { createNaksLiteratureCart } from './naks-literature-cart'
+import type { createBikeStations } from './bike-stations'
 import { bikeStations } from './bike-station-layout'
 import { RideAudio, type TrafficSound } from './ride-audio'
 import { StreetReflection } from './street-reflection'
@@ -1543,7 +1542,9 @@ async function loadRegion(id: Region, observation = '') {
     const nextLamps = streetLamps(terrain)
     const motion = new StreetMotion(terrain,nextLamps)
     if(fleet)prepareParking(next,fleet.parked)
-    addSamhoParkedVehicles(terrain,next)
+    const naks=id==='nakseongdae' ? await import('./naks-street-props') : undefined
+    signal.throwIfAborted()
+    naks?.addSamhoParkedVehicles(terrain,next)
     if(id==='korea-university') {
       addParkedVehicles(next,[truck8],()=>hubRoad,'고려대로24가길 8 · 이룬삼겹 앞')
       addParkedVehicles(next,parkedMarket,(x,z)=>terrain.meshHeight(x,z)+.185,'안암로9가길 삼거리')
@@ -1576,11 +1577,11 @@ async function loadRegion(id: Region, observation = '') {
     }
     if(preparedCampus)for(const car of next.children)if(car instanceof ParkedCar)preparedCampus.visibility.includeParkedCar(car)
     const buses = createBusTraffic(terrain,next)
-    const preparedBikes = id === 'nakseongdae' ? createBikeStations(terrain,next) : undefined
+    const preparedBikes = naks?.createBikeStations(terrain,next)
     if (preparedBikes) disposePrepared.push(()=>preparedBikes.dispose())
-    const preparedStall = id === 'nakseongdae' ? createNaksBungeoppang(terrain,next) : undefined
+    const preparedStall = naks?.createNaksBungeoppang(terrain,next)
     if (preparedStall) disposePrepared.push(()=>preparedStall.dispose())
-    const preparedCart = id === 'nakseongdae' ? createNaksLiteratureCart(terrain,next,uniforms) : undefined
+    const preparedCart = naks?.createNaksLiteratureCart(terrain,next,uniforms)
     if (preparedCart) disposePrepared.push(()=>preparedCart.dispose())
 
     // Do not synchronously paint every shop when geometry wins the race

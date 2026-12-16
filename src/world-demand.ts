@@ -9,10 +9,17 @@ export const worldFov=58
 export const worldFar=4800
 export type SunXZ=readonly [number,number] | undefined
 
-export function footprint(pack:WorldPack,i:number) {
+export function footprint(pack:Pick<WorldPack,'bounds'|'boxes'>,i:number) {
   const [x,,z,r]=pack.bounds[i],box=pack.boxes[i]
   return box ? {x:(box[0]+box[3])/2,z:(box[2]+box[5])/2,w:(box[3]-box[0])/2,h:(box[5]-box[2])/2}
     : {x,z,w:r,h:r}
+}
+// Keep the exact same all-direction street envelope in the baker and
+// worker. A distant object sharing a shadow/frustum mask must not pin its
+// entire packet just because one member is beside the starting camera.
+export const streetRadius={tablet:42,desktop:64}
+export function streetDistanceSquared([x,z]:readonly number[],b:ReturnType<typeof footprint>){
+  return Math.max(0,Math.abs(b.x-x)-b.w)**2+Math.max(0,Math.abs(b.z-z)-b.h)**2
 }
 type Rect=ReturnType<typeof footprint>
 
@@ -44,7 +51,7 @@ export function initialView([x,z,yaw]:readonly number[],aspect:number,sun:SunXZ)
   return (pack:WorldPack)=>pack.bounds.some((_,i)=>{
     const b=footprint(pack,i)
     if(secondary(pack.pass,b,4))return true
-    if(Math.max(0,Math.abs(b.x-x)-b.w)**2+Math.max(0,Math.abs(b.z-z)-b.h)**2>reach2)return false
+    if(streetDistanceSquared([x,z],b)>reach2)return false
     return planes.every(([a,c])=>(b.x-x)*a+(b.z-z)*c<=Math.abs(a)*(b.w+8)+Math.abs(c)*(b.h+8))
   })
 }
