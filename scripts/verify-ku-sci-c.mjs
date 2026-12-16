@@ -103,6 +103,15 @@ both('plaza crosswalk', [
   [5, 2],
   [5, -57],
 ])
+// The library bridge and the sunken court flank the sloping east edge of the square.
+for (const v of [-41, -39, -35, -14]) {
+  const [x, z] = point(78, v)
+  both('Hana Square east hillside ' + v, [
+    [59, v, grade],
+    [68, v, Math.max(grade, geo.meshHeight(...point(68, v)))],
+    [78, v, geo.surfaceHeight(x, z, grade)],
+  ])
+}
 both('ramp', [
   [81, -49],
   [79, -49],

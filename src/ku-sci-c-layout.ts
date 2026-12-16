@@ -258,7 +258,10 @@ export const layout: ScienceLayout = {
     if (inside(u, v, [-46.15, 0.15, -38.2, -17.8])) {
       return grade + (u < -45.85 || u > -0.15 || v < -37.8 || v > -18.2 ? 0.27 : 0.014)
     }
-    if (inside(u, v, plaza) || inside(u, v, [-60, 61, -4, 4]) || inside(u, v, [-54, 61, -4, 23])) return grade
+    // The rising terrain covers the flat paving before it ends by the bridge.
+    // Stay on the exposed surface instead of stepping up a metre at the slab edge.
+    if (inside(u, v, plaza)) return u > east[1] ? Math.max(grade, terrain(x, z)) : grade
+    if (inside(u, v, [-60, 61, -4, 4]) || inside(u, v, [-54, 61, -4, 23])) return grade
   },
   blocks(x, z, y, r, h) {
     if (!nearby(x, z)) return false
