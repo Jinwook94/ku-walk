@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Matrix3, Mesh, MeshLambertMaterial, MeshStandardMaterial, Vector3, type Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { plazaBranches } from './ku-wisteria-layout'
+import type {SceneWork} from './scene-work'
 import type { Geography } from './geo'
 
 type SourcePart = Mesh<BufferGeometry,MeshStandardMaterial>
@@ -18,7 +19,7 @@ type Placement={tree:FieldTree,ground:number}
 
 // Write straight into the final draw buffers. Merging individual trees
 // used to allocate a second canopy and a temporary array for every vertex.
-async function fittedBatch(parts:SourcePart[],placements:Placement[]) {
+async function fittedBatch(parts:SourcePart[],placements:Placement[],work:SceneWork,current:()=>boolean) {
   const vertices=placements.length*parts.reduce((n,p)=>n+p.geometry.attributes.position.count,0)
   const count=placements.length*parts.reduce((n,p)=>n+p.geometry.index!.count,0)
   const batch={
@@ -27,13 +28,14 @@ async function fittedBatch(parts:SourcePart[],placements:Placement[]) {
     indices:vertices>=65536?new Uint32Array(count):new Uint16Array(count),
     vertex:0,index:0,
   }
-  let start=performance.now()
+  // Yield between trunk and leaf parts. Do not publish a half-built
+  // canopy, even when crossing a region boundary during construction.
   for(const {tree,ground} of placements){
-    for(const part of parts)fittedPart(part,tree,ground,batch)
-    // Keep displaying the existing trees until the entire group is ready.
-    if(performance.now()-start>=3){
-      await new Promise(requestAnimationFrame)
-      start=performance.now()
+    for(const part of parts){
+      if(!current())throw new DOMException('Superseded trees','AbortError')
+      const fit=()=>fittedPart(part,tree,ground,batch)
+      if(work.available)work.run('trees',fit)
+      else await work.schedule('trees',fit)
     }
   }
   const geometry=new BufferGeometry()
@@ -42,7 +44,7 @@ async function fittedBatch(parts:SourcePart[],placements:Placement[]) {
   geometry.setAttribute('color',new BufferAttribute(batch.colors,3))
   geometry.setAttribute('uv',new BufferAttribute(batch.uvs,2))
   geometry.setIndex(new BufferAttribute(batch.indices,1))
-  geometry.computeBoundingSphere()
+  await work.schedule('trees',()=>geometry.computeBoundingSphere())
   return geometry
 }
 
@@ -90,7 +92,7 @@ function fittedPart(part:SourcePart,tree:FieldTree,ground:number,batch:{
   batch.vertex+=position.count
 }
 
-export async function loadPlaneTrees(geo:Geography,fallback:Object3D,streetTrees:readonly FieldTree[]) {
+export async function loadPlaneTrees(geo:Geography,fallback:Object3D,streetTrees:readonly FieldTree[],work:SceneWork,current:()=>boolean) {
   const trees:readonly FieldTree[]=geo.data.id==='korea-university' ? [...streetTrees,...plazaBranches] : streetTrees
   const {scene}=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'vegetation/nakseongdae-plane-tree.glb')
   scene.updateMatrixWorld(true)
@@ -132,13 +134,13 @@ export async function loadPlaneTrees(geo:Geography,fallback:Object3D,streetTrees
           color:0xd1ecad,
         })
         broadLeaves.allowOverride=false
-        const leaves=await fittedBatch(treeParts,broad)
+        const leaves=await fittedBatch(treeParts,broad,work,current)
         const canopy=new Mesh(leaves,broadLeaves)
         canopy.name='Canopies Woodang leaves'
         group.add(canopy)
       }
       if(!fits.length)continue
-      const geometry=await fittedBatch(treeParts,fits)
+      const geometry=await fittedBatch(treeParts,fits,work,current)
       material.envMapIntensity=.25
       if(material.alphaTest>0) {
         material.allowOverride=false
