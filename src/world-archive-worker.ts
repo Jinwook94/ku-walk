@@ -29,7 +29,10 @@ async function read(input:ArchiveRequest) {
     const index:WorldIndex=await response.json()
     if(index.version!==import.meta.env.KU_WORLD_VERSION||!index.packs?.length)return
     source=index.source
-    const horizon=input.tablet && index.horizon
+    // Start with the street in every direction. The same baked horizon
+    // covers a cold turn while the full view and secondary passes stream in.
+    const horizon=index.horizon
+    const radius=input.tablet?42:64
     const [cx,cz]=input.start
     const hot=initialView(input.start,input.aspect,input.sun)
     let count=0
@@ -41,7 +44,7 @@ async function read(input:ArchiveRequest) {
         const b=pack.boxes[i]
         const dx=b?Math.max(0,b[0]-cx,cx-b[3]):Math.max(0,Math.abs(x-cx)-r)
         const dz=b?Math.max(0,b[2]-cz,cz-b[5]):Math.max(0,Math.abs(z-cz)-r)
-        return dx*dx+dz*dz<42**2
+        return dx*dx+dz*dz<radius**2
       })
       ;((horizon?close:hot(pack))?packs:remaining).push(pack)
     }

@@ -122,7 +122,7 @@ export function trackWorldTiles(world:Group,budget=(canWarmSurroundings()?448:11
       tiles.push(...collect(group))
       center.x=Infinity
     },
-    get sourceBytes(){return packed+details.bytes},
+    get sourceBytes(){return packed+details.bytes+(horizon?.sourceBytes??0)},
     drop(objects:Set<unknown>){
       horizon?.drop(objects)
       for(let i=tiles.length-1;i>=0;i--){
@@ -163,8 +163,8 @@ export function trackWorldTiles(world:Group,budget=(canWarmSurroundings()?448:11
         t.seen=now
       }
     },
-    frame(time:number,position?:Vector3,focalPixels=0,camera?:PerspectiveCamera) {
-      horizon?.frame(camera)
+    frame(time:number,position?:Vector3,focalPixels=0,camera?:PerspectiveCamera,compact=true) {
+      horizon?.frame(camera,compact)
       now=time
       frameId++
       target=budget*renderMemory.scale
@@ -176,7 +176,7 @@ export function trackWorldTiles(world:Group,budget=(canWarmSurroundings()?448:11
           for(const tile of tiles)if(tile.packet && tile.resident &&
             (!tile.mesh.visible || tile.sphere.distanceToPoint(position)>145))release(tile)
         }
-        const zoom=horizon && camera ? camera.zoom : 0
+        const zoom=compact && horizon && camera ? camera.zoom : 0
         if(preview && (center.distanceToSquared(position)>(zoom?24:48)**2 || Math.abs(zoom-plannedZoom)>.1))
           plan(position,zoom)
         previous.copy(position)

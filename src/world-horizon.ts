@@ -15,7 +15,7 @@ export function createHorizon(world:Group){
   const view=new Frustum(),lens=new Matrix4(),matrix=new Matrix4()
   const last=new Vector3(Infinity,0,0),forward=new Vector3(),axis=new Vector3()
   let indices:Uint32Array|undefined,target:BufferAttribute|undefined
-  let drawn=0,dirty=true
+  let drawn=0,dirty=true,wasCompact=false
   function extend(group:Group){
     for(const item of group.children){
       if(!(item instanceof Mesh) || item===mesh)continue
@@ -27,7 +27,8 @@ export function createHorizon(world:Group){
   extend(world)
   function reset(){
     mesh.visible=false
-    for(const item of objects.values())item.visible=true
+    if(wasCompact)for(const item of objects.values())item.visible=true
+    wasCompact=false
     const geometry=mesh.geometry
     geometry.dispose()
     for(const attr of packet.attributes)geometry.deleteAttribute(attr.name)
@@ -37,10 +38,18 @@ export function createHorizon(world:Group){
     drawn=0
     dirty=true
   }
-  function frame(camera?:PerspectiveCamera){
+  function frame(camera?:PerspectiveCamera,compact=true){
     if(!camera){
-      if(mesh.visible)reset()
+      if(indices)reset()
       return
+    }
+    // Only compact mode substitutes for loaded originals. In full detail
+    // keep the normal geometry (including trees, shadows and reflections)
+    // and fill just the missing source IDs, never both versions at once.
+    if(compact!==wasCompact){
+      if(wasCompact)for(const item of objects.values())item.visible=true
+      wasCompact=compact
+      dirty=true
     }
     const geometry=mesh.geometry
     if(!indices || !target){
@@ -48,7 +57,6 @@ export function createHorizon(world:Group){
       indices=geometry.index!.array as Uint32Array
       target=new BufferAttribute(new Uint32Array(indices.length),1).setUsage(DynamicDrawUsage)
       geometry.setIndex(target)
-      mesh.visible=true
     }
     camera.updateWorldMatrix(true,false)
     axis.setFromMatrixColumn(camera.matrixWorld,2)
@@ -64,7 +72,7 @@ export function createHorizon(world:Group){
     view.setFromProjectionMatrix(matrix.multiply(camera.matrixWorldInverse))
     // Horizon spans get the longer range below. Other survey meshes are
     // local fittings (glass, signs, trees). Preserve unbounded instances.
-    for(const item of objects.values()){
+    if(compact)for(const item of objects.values()){
       const box=item.geometry.boundingBox
       item.visible=!box || box.distanceToPoint(position)<90*camera.zoom
     }
@@ -72,6 +80,7 @@ export function createHorizon(world:Group){
     for(const {id,start,length,box} of ranges){
       const item=objects.get(id)
       if(item){
+        if(!compact)continue
         item.visible=box.distanceToPoint(position)<112*camera.zoom
         if(item.visible)continue
       }
@@ -85,10 +94,14 @@ export function createHorizon(world:Group){
       target.needsUpdate=true
     }
     geometry.setDrawRange(0,n)
+    mesh.visible=n>0
     drawn=n/3
   }
   return {
     frame,extend,reset,
+    get sourceBytes(){
+      return packet.attributes[0].block.data.buffer.byteLength+(indices?.byteLength??0)+(target?.array.byteLength??0)
+    },
     drop(group:Set<unknown>){
       for(const item of group)if(item instanceof Mesh)objects.delete(tileOrders.get(item)!)
       dirty=true

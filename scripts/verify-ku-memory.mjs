@@ -233,6 +233,39 @@ test('offscreen pack eviction preserves visible siblings and supports return tra
   stream.dispose()
 })
 
+test('a slow skyline download never holds a turn, but a missing destination still holds a jump',async()=>{
+  const camera=new PerspectiveCamera(58,1,.2,4000)
+  const packs=Array.from({length:20},(_,i)=>({
+    file:String(i),bounds:[[0,0,-800+20*i,2]],boxes:[null],pass:0,bytes:100,raw:200,
+  }))
+  // A pack's first member can be much farther away than a later member.
+  packs[3].bounds.push([0,0,-60,2])
+  packs[3].boxes.push(null)
+  const reads=[]
+  const stream=createWorldStream(packs,1000,batch=>new Promise(resolve=>{
+    reads.push({batch,finish:()=>resolve(new Group())})
+  }),()=>assert.fail('Unexpected rebuild'))
+  let attached=0
+  const step=()=>stream.frame(camera,()=>attached++,false,0,0,undefined,undefined,'fallback')
+  assert(step())
+  assert.equal(reads[0].batch[0],packs[3])
+  assert.ok(reads[0].batch.length<=12)
+  for(let i=0;i<120;i++){
+    camera.rotation.y=i*Math.PI/60
+    assert(step())
+    assert.equal(stream.blocked,false)
+  }
+  assert.equal(reads.length,1)
+  camera.position.z=-60
+  camera.rotation.y=Math.PI
+  assert(!step())
+  reads[0].finish()
+  await Promise.resolve()
+  assert(step())
+  assert.equal(attached,1)
+  stream.dispose()
+})
+
 test('10x distant archive leaves startup and live demand unchanged',async()=>{
   const {initialView,worldFar,worldFov}=await load('world-demand')
   const {packs}=JSON.parse(await readFile('public/ku-world/index.json'))
@@ -348,6 +381,33 @@ test('tablet skyline matches source ordinals and survives detail mode and reset'
   renderer.reset()
   assert.equal(root.children[0].geometry.index,null)
   assert.equal(renderer.snapshot().active,false)
+
+  // The desktop uses the same fallback only for missing source IDs.
+  // Exercise streaming, eviction and a live change of quality at rest.
+  const {tileOrders}=await load('mesh-transfer')
+  const far=hydrateMeshes([{...entry,spans:[[7,0,3,-1,-1,-501,1,1,-499]]}])
+  const cover=createHorizon(far),original=new Mesh()
+  tileOrders.set(original,7)
+  const loaded=new Group()
+  loaded.add(original)
+  camera.position.set(0,0,0)
+  cover.frame(camera,false)
+  assert.equal(cover.snapshot().triangles,1)
+  cover.extend(loaded)
+  cover.frame(camera,false)
+  assert.equal(cover.snapshot().triangles,0)
+  assert.equal(far.children[0].visible,false)
+  assert.equal(original.visible,true)
+  cover.frame(camera,true)
+  assert.equal(original.visible,false)
+  assert.equal(cover.snapshot().triangles,1)
+  cover.frame(camera,false)
+  assert.equal(original.visible,true)
+  assert.equal(cover.snapshot().triangles,0)
+  cover.drop(new Set([original]))
+  cover.frame(camera,false)
+  assert.equal(cover.snapshot().triangles,1)
+  cover.reset()
 })
 
 test('street sections preserve contiguous painter IDs and valid extents',async()=>{

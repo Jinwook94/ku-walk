@@ -96,8 +96,10 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
   }
   return {
     get pendingBytes(){return inFlight},
+    get remaining(){return pending.length},
     get blocked(){return blocked},
-    frame(camera:PerspectiveCamera,attach:Add,effects:boolean,x:number,z:number,sun:SunXZ,drop?:(objects:Set<Object3D>)=>void,compact=false) {
+    frame(camera:PerspectiveCamera,attach:Add,effects:boolean,x:number,z:number,sun:SunXZ,
+      drop?:(objects:Set<Object3D>)=>void,coverage:'blocking'|'fallback'|'compact'='blocking') {
       started=true
       frame++
       for(const item of staged)attach(item.group,item.replace)
@@ -118,7 +120,7 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
       const predict=turning||moving
       if(turning)turnFrames=18
       else if(turnFrames)turnFrames--
-      const progressive=compact
+      const compact=coverage==='compact'
       const preload=renderMemory.prefetch && raw<capacity*.95 && (warm || (prime && !speculationFailed))
       const radius=fastLink && warmBytes<40*MiB?720:160
       if(predict){
@@ -127,7 +129,7 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
         matrix.elements[5]*=.94
         forecast.setFromProjectionMatrix(matrix.multiply(camera.matrixWorldInverse))
       }
-      const needed:WorldPack[]=[],ahead:WorldPack[]=[]
+      const needed:typeof pending=[],ahead:WorldPack[]=[]
       const surround:typeof pending=[]
       const secondary=effects?secondaryView(x,z,sun):undefined
       if(trim){
@@ -159,7 +161,7 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
         let near=false,visible=false
         let distance=Infinity
         for(const {sphere,box,rect} of boxes){
-          if(progressive){
+          if(compact){
             const d=(box??sphere).distanceToPoint(camera.position)
             distance=Math.min(distance,d)
             if(d>165*camera.zoom)continue
@@ -170,24 +172,41 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
             if(d<116)near=true
             continue
           }
-          if((view.intersectsSphere(sphere) && (!box||view.intersectsBox(box))) || secondary?.(pack.pass,rect,0)){
+          const d=(box??sphere).distanceToPoint(camera.position)
+          distance=Math.min(distance,d)
+          if((coverage==='fallback' && d<45) || (view.intersectsSphere(sphere) && (!box||view.intersectsBox(box))) || secondary?.(pack.pass,rect,0)){
             visible=true
-            break
+            // A pack can span several streets. Rank it by its closest
+            // member, even when the first visible member is very far away.
+            if(coverage==='blocking' || distance<32)break
+            continue
           }
-          if(candidate.speculate && !near)near=(box??sphere).distanceToPoint(camera.position)<32 || !!secondary?.(pack.pass,rect,8) ||
+          if(candidate.speculate && !near)near=d<32 || !!secondary?.(pack.pass,rect,8) ||
             (predict && forecast.intersectsSphere(sphere) && (!box||forecast.intersectsBox(box)))
-          if(candidate.speculate && preload && !busy)distance=Math.min(distance,(box??sphere).distanceToPoint(camera.position))
         }
-        if(visible)needed.push(pack)
+        if(visible){
+          candidate.priority=distance
+          needed.push(candidate)
+        }
         else if(!candidate.speculate)continue
         else if(near)ahead.push(pack)
-        else if(preload && !busy && !progressive && (prime || distance<radius || (turnFrames && warmBytes<48*MiB && distance<960))){
+        else if(preload && !busy && !compact && (prime || distance<radius || (turnFrames && warmBytes<48*MiB && distance<960))){
           candidate.priority=distance
           surround.push(candidate)
         }
       }
       if(!busy && performance.now()>=retryAt){
-        if(needed.length)void fill(needed)
+        if(needed.length){
+          // The worker publishes a batch atomically. Limit how long a
+          // superseded view can occupy it and how much lands in one frame.
+          if(coverage==='fallback'){
+            needed.sort((a,b)=>a.priority-b.priority)
+            let size=0,count=0
+            while(count<needed.length && count<12 && size<2*MiB)size+=needed[count++].pack.bytes
+            needed.length=count
+          }
+          void fill(needed.map(c=>c.pack))
+        }
         else if(preload && (ahead.length || surround.length)){
           // Start with the opposite side of the street, then widen the
           // catchment during a turn. Keep each live batch small so visible
@@ -205,7 +224,7 @@ export function createWorldStream(packs:WorldPack[],initialBytes:number,load:Loa
       }
       // The baked horizon covers the scene while closer packets arrive.
       // A missing street underfoot still blocks a teleport, never a turn.
-      blocked=needed.length>0 && (!progressive || needed.some(p=>candidates.get(p)!.boxes.some(
+      blocked=needed.length>0 && (coverage==='blocking' || needed.some(c=>c.boxes.some(
         ({box,sphere})=>(box??sphere).distanceToPoint(camera.position)<32)))
       return !blocked
     },

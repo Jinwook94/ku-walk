@@ -2831,15 +2831,17 @@ function frame(now: number) {
     const sun=uniforms.sunDirection.value
     renderMemory.sample((gpu?.total()??0)+canvas.width*canvas.height*8,
       compressedTextures.bytes+(stream?.pendingBytes??0)+(worldTiles?.sourceBytes??0)+(campus?.shops.sourceBytes??0))
+    const coverage=worldTiles?.hasHorizon ? (compact?'compact':'fallback') : 'blocking'
     if(stream && !stream.frame(camera,attachSurfacePack,effects,pose.x,pose.z,
-      effects && lighting!=='night'?[sun.x,sun.z]:undefined,dropSurfacePack,compact && !!worldTiles?.hasHorizon)){
+      effects && lighting!=='night'?[sun.x,sun.z]:undefined,dropSurfacePack,coverage)){
       // Leave the last complete frame on screen during an uncached jump.
       worldTiles?.prepare(5)
       previous=0
       requestAnimationFrame(frame)
       return
     }
-    worldTiles?.frame(now,camera.position,canvas.height*.5*camera.projectionMatrix.elements[5],compact?camera:undefined)
+    const horizonCamera=compact || stream?.remaining ? camera : undefined
+    worldTiles?.frame(now,camera.position,canvas.height*.5*camera.projectionMatrix.elements[5],horizonCamera,compact)
     campus?.artwork.frame()
     const metro = navigation.room
     const liftRide = navigation.ride
