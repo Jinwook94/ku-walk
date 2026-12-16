@@ -63,7 +63,10 @@ export function distantPages(catalog:ShopCatalog,start:readonly number[],signal:
   let bytes=0,active=0,downloaded=0,failures=0,frame=0
   const stop=new AbortController()
   const lifetime=AbortSignal.any([signal,stop.signal])
-  const quick=tablet?shopPreviews(catalog,lifetime):undefined
+  // One small image set covers a full turn. Let the first street and its
+  // people use the connection before requesting every distant storefront.
+  const quick=tablet||panorama?shopPreviews(catalog,lifetime):undefined
+  let takePanes=previews || (panorama && !quick) ? primePanes(catalog,lifetime,previews) : undefined
   function release(page:Page){
     if(!page.image)return
     bytes-=page.bytes
@@ -129,7 +132,7 @@ export function distantPages(catalog:ShopCatalog,start:readonly number[],signal:
   const [x,z,yaw]=start,dx=Math.sin(yaw),dz=Math.cos(yaw)
   const cone=Math.atan((innerWidth/innerHeight)*.61)+.10
   const slope=Math.tan(cone),padding=1/Math.cos(cone)
-  for(const [i,{sheet:{bounds:[u,v,r]}}] of pages.entries()) {
+  if(!quick)for(const [i,{sheet:{bounds:[u,v,r]}}] of pages.entries()) {
     const distance=Math.hypot(u-x,v-z)
     const forward=(u-x)*dx+(v-z)*dz
     if(previews && distance>r+65 && pages[i].sheet.width>=32 && pages[i].sheet.height>=32)request(i,distance,2)
@@ -141,8 +144,9 @@ export function distantPages(catalog:ShopCatalog,start:readonly number[],signal:
   return {
     panorama,previews,quick,
     paneLevel:previews?3:2,
-    takePanes:panorama||previews?primePanes(catalog,lifetime,previews):undefined,
+    takePanes:()=>takePanes?.(),
     begin(relocated=false){
+      if(!frame && panorama && quick)takePanes=primePanes(catalog,lifetime,false)
       frame++
       if(quick && !quick.bytes && !quick.failed)void quick.start()
       if(relocated)for(const page of pages)if(!previews||page.level!==2)release(page)

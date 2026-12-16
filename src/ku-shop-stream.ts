@@ -84,8 +84,8 @@ export function streamShops(world:Group,clusters:Cluster[],assets?:PreparedShops
   // Only substitute a small level on the main view. If it is too coarse
   // during a turn, the regular queue still requests the correct resolution.
   function preview(s:Surface,level:number){
-    if(!quick?.bytes || s.key===undefined || !mainCamera || !compact &&
-      (level<3 && (!s.footprint || s.footprint.bounds.distanceToPoint(mainCamera.position)<55)))return false
+    if(!quick?.bytes || s.key===undefined || !mainCamera)return false
+    if(!wide && !compact && level<3 && (!s.footprint || s.footprint.bounds.distanceToPoint(mainCamera.position)<55))return false
     const map=quick.texture(s.key,s.map)
     if(!map)return false
     s.preview=map
@@ -196,10 +196,10 @@ export function streamShops(world:Group,clusters:Cluster[],assets?:PreparedShops
       const far=register(cluster.far,cluster.far.material.map!,cluster.bytes,cluster.draw)
       // The merged sheet has its own UVs. Check every triangle including
       // warped signs before allowing a smaller backing store on tablets.
-      if(tablet && sheet){
+      if((tablet || quick) && sheet){
         far.sheet=i
         far.key=-i-1
-        far.footprint=panelFootprint(cluster.far,[sheet.width,sheet.height,0,0],true)
+        if(tablet)far.footprint=panelFootprint(cluster.far,[sheet.width,sheet.height,0,0],true)
       }
       let offset=sheet?.start??0
       const jobs=cluster.panels.map((panel,j)=>{
@@ -410,8 +410,9 @@ export function streamShops(world:Group,clusters:Cluster[],assets?:PreparedShops
     for(const {id,mesh,job} of singles){
       const s=job.surface
       const pane=panes?.get(id)
-      if(panes && pane && !resident.has(s) && pixels+pane.width*pane.height*4<=pixelBudget &&
+      if(panes && pane && (!resident.has(s)||s.preview) && pixels+pane.width*pane.height*4<=pixelBudget &&
         (desired(s)>=paneLevel || (wide && s.footprint && s.footprint.bounds.distanceToPoint(camera.position)>24))){
+        if(s.preview)release(s)
         install(s,pane,paneLevel)
         s.seen=frame
         preparedPanes.add(s)

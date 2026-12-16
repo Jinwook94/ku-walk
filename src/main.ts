@@ -1040,6 +1040,7 @@ const assetPhases:Record<string,AssetPhase> = {
   aerial:'idle',contact:'idle',trees:'idle',environment:'idle',
 }
 const renderQuality = new RenderQuality()
+let environmentReady:Promise<void>
 let loadingMs = 0
 const pose = { x:0,y:0,z:0,angle:0,speed:0,road:'' }
 let touchTravelAngle = 0
@@ -1414,7 +1415,8 @@ async function loadRegion(id: Region, observation = '') {
   const request = session.startRegion(id,observation)
   const start = performance.now()
   const progressive=id==='korea-university' && tabletView()
-  const roadSigns = progressive?undefined:loadTrafficSigns()
+  const backgroundSigns=progressive || (opening && id==='korea-university')
+  const roadSigns = backgroundSigns?undefined:loadTrafficSigns()
   if(opening)entry=startupReadiness()
   const readiness=entry
   if (opening) {
@@ -1485,14 +1487,20 @@ async function loadRegion(id: Region, observation = '') {
       if(progressive)campus.prepareEntry(early??data.spawn)
       // Desktops have room to warm the full campus before the first frame.
       if(canWarmSurroundings())campus.prepareDetail()
-      return {campus}
+      // On a cold connection use the time spent downloading the street to
+      // link the actual material variants, including the HDR environment.
+      if(opening)void environmentReady.then(()=>{
+        if(session.isCurrent(request) && session.canRender && decorations.children.length &&
+            !renderer.getContext().isContextLost())renderer.compile(decorations,camera,scene)
+      }).catch(error=>console.warn('Campus shader warmup unavailable',error))
+      return {campus,previews:artwork?.distant.quick?.ready}
     }
     // The survey sheet only decorates existing facades. Start decoding
     // alongside the geometry and transfer ownership after the region swap.
     const loadSheet=shopLoad
     const sheet=async()=>prepareStorefrontAtlas(data,renderer.capabilities.maxTextureSize,signal,await loadSheet,renderer)
     const atlas=async()=>{
-      if(progressive)return
+      if(backgroundSigns)return
       const signs=await sheet()
       preparedAtlas=signs?.texture
       return signs
@@ -1510,7 +1518,7 @@ async function loadRegion(id: Region, observation = '') {
     const shops=art.value
     const preparedCampus=details.value?.campus
     if(preparedCampus)next.add(...decorations.children.slice())
-    if (!progressive) await roadSigns
+    if (!backgroundSigns) await roadSigns
     if (!session.isCurrent(request)) return
     if (opening) startup.advance(91,()=>t('startupFrame'))
     const preparedLyceum=id==='korea-university' ? createLyceumLift() : undefined
@@ -1575,11 +1583,20 @@ async function loadRegion(id: Region, observation = '') {
     const preparedCart = id === 'nakseongdae' ? createNaksLiteratureCart(terrain,next,uniforms) : undefined
     if (preparedCart) disposePrepared.push(()=>preparedCart.dispose())
 
+    // Do not synchronously paint every shop when geometry wins the race
+    // against decoding the preview sheet, especially on a local cache hit.
+    if(opening && preparedCampus)await Promise.race([
+      Promise.all([details.value?.previews,environmentReady]),new Promise(resolve=>setTimeout(resolve,380)),
+    ])
+    if(!session.isCurrent(request))return
     // Compile the street behind the camera as well as the opening view.
     // Do this after assembly so the shaders use the loaded environment.
     if(opening && preparedCampus && session.canRender && !renderer.getContext().isContextLost()){
-      if(!progressive)renderer.compile(next,camera,scene)
-      traffic.compile(renderer,camera,scene)
+      readiness.track('programs',Promise.all([
+        renderer.compileAsync(next,camera,scene),
+        preparedCampus.visibility.batches.compile(renderer,camera,scene),
+        traffic.compile(renderer,camera,scene),
+      ]))
     }
     uniforms.storefrontAtlas.value?.dispose()
     uniforms.storefrontAtlas.value = preparedAtlas ?? null
@@ -1612,13 +1629,20 @@ async function loadRegion(id: Region, observation = '') {
     businessLiftRide=undefined
 
     world = next
-    if(progressive)void loadTrafficSigns()
-    if(progressive)void sheet().then(signs=>{
-      if(!signs)return
-      if(world!==next){signs.texture.dispose();return}
-      uniforms.storefrontAtlas.value=signs.texture
-      uniforms.storefrontRows.value=signs.rows
-    }).catch(error=>{if(world===next)console.warn('Survey signs unavailable',error)})
+    if(backgroundSigns){
+      const signsReady=sheet().then(signs=>{
+        if(!signs)return false
+        if(world!==next){signs.texture.dispose();return false}
+        uniforms.storefrontAtlas.value=signs.texture
+        uniforms.storefrontRows.value=signs.rows
+        return true
+      }).catch(error=>{
+        if(world===next)console.warn('Survey signs unavailable',error)
+        return false
+      })
+      const installed=Promise.all([signsReady,loadTrafficSigns()]).then(([ok])=>ok)
+      if(opening)readiness.track('signs',installed)
+    }
     surfaces=base
     stream=preparedStream
     worldTiles=trackWorldTiles(base,undefined,shadows.inPass,campus?.visibility.hidesSurface)
@@ -3376,7 +3400,7 @@ function start() {
     shadows.invalidate()
   }).catch(() => { assetPhases.trees = 'failed' })
   assetPhases.environment = 'loading'
-  void new HDRLoader().loadAsync(import.meta.env.BASE_URL+'materials/plaza-environment.hdr').then(texture => {
+  environmentReady=new HDRLoader().loadAsync(import.meta.env.BASE_URL+'materials/plaza-environment.hdr').then(texture => {
     texture.mapping = EquirectangularReflectionMapping
     scene.environment = texture
     assetPhases.environment = 'ready'

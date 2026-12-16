@@ -1,5 +1,5 @@
 import {
-  BufferGeometry, FrontSide, LessEqualDepth, Matrix4, Mesh, MeshBasicMaterial, NormalBlending,
+  BufferGeometry, Group, FrontSide, LessEqualDepth, Matrix4, Mesh, MeshBasicMaterial, NormalBlending,
   PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils, type Camera, type Scene,
   type Texture, type WebGLRenderer,
 } from 'three'
@@ -111,6 +111,7 @@ function pipeline(transparent:boolean) {
   }
   const runs:ReturnType<typeof make>[]=[]
   return {
+    program:()=>new Mesh(geometry,material),
     compact(list:RenderItem[],eligible:WeakSet<Panel>){
       let cursor=0,used=0
       const length=list.length
@@ -144,6 +145,13 @@ export function createPanelBatches() {
   const depth=tabletView()?undefined:worldDepth()
   let saved=0,depthDraws=0
   return {
+    // These materials replace sorted quads during render, so an ordinary
+    // compile on the street graph never sees them. Warm both alpha modes.
+    async compile(renderer:WebGLRenderer,camera:Camera,scene:Scene){
+      if(!renderer.sortObjects || renderer.capabilities.maxTextures<2*capacity)return
+      const panels=new Group().add(opaque.program(),transparent.program())
+      await renderer.compileAsync(panels,camera,scene)
+    },
     register(mesh:Mesh){if(compatible(mesh))eligible.add(mesh)},
     render(renderer:WebGLRenderer,scene:Scene,camera:Camera,surface:ShaderMaterial) {
       saved=depthDraws=0

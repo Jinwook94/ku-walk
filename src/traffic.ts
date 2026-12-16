@@ -278,7 +278,7 @@ export function createTraffic(geo: Geography, scene: Group, fleet?:ReturnType<ty
         if(material===materials.paint || material===compactPaint)mesh.setColorAt(0,new Color())
         group.add(mesh)
       }
-      renderer.compile(group,camera,target)
+      return renderer.compileAsync(group,camera,target)
     },
     constraints:flow.constraints,
     signalTexture,

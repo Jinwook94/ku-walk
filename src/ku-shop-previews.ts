@@ -53,8 +53,9 @@ export function shopPreviews(catalog:ShopCatalog,lifetime:AbortSignal){
     }
   }
   lifetime.addEventListener('abort',suspend,{once:true})
-  void start()
+  const ready=start()
   return {
+    ready,
     get bytes(){return buffer?.byteLength??0},
     get uses(){return uses},
     get failed(){return failed},
