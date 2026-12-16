@@ -4,6 +4,8 @@ dist/
 .playwright-cli/
 __pycache__/
 .DS_Store
+.idea/
+.vscode/
 .env
 .env.*
 .aws/
@@ -20,10 +22,14 @@ samconfig.yml
 *.pid
 
 # Local reports, analytics exports and source materials
-/output/
+output/
 /analytics/
 *.csv
 *.jsonl
+*.ndjson
+*.sqlite
+*.sqlite3
+*.db
 *.zip
 /docs/people/
 /src/features/daejabo/content.local.json
