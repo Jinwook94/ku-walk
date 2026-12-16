@@ -21,6 +21,7 @@
     "verify:mobile-memory": "node scripts/verify-mobile-memory.mjs",
     "verify:render": "node scripts/verify-render-performance.mjs",
     "verify:turns": "node scripts/verify-camera-turns.mjs",
+    "verify:startup": "node scripts/verify-startup.mjs",
     "verify:drive": "node scripts/verify-drive-mode.mjs",
     "verify:traffic": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test scripts/verify-traffic.mjs",
     "audit:ku-floors": "node scripts/audit-ku-floors.mjs",
