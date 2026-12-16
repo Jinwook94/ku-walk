@@ -1,9 +1,9 @@
 import {
-  BufferGeometry, DataUtils, DepthTexture, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh,
+  BufferGeometry, DepthTexture, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh,
   Matrix4, NearestFilter, OrthographicCamera, Scene, ShaderMaterial, UnsignedIntType, WebGLRenderTarget,
   type Vector3, type WebGLRenderer,
 } from 'three'
-import { boneSampling,type PedestrianAsset } from './pedestrian-models'
+import { boneMatrices,boneSampling,type PedestrianAsset } from './pedestrian-models'
 import { studentSilhouette } from './ku-student-portrait'
 import type { StudentOutfit } from './ku-students'
 
@@ -140,10 +140,9 @@ export class StudentShadow {
 // Precompute the centre of the heel and forefoot from the bottom ring of
 // each shoe. Evaluate their actual joint weights once, then interpolate the
 // four tracks with the same fractional frame used by the vertex shader.
-export function soleTracks(asset:PedestrianAsset){
+export function soleTracks(asset:PedestrianAsset,matrices=boneMatrices(asset)){
   const {position,joints,jointWeight}=asset.attributes
-  const {data,width,height}=asset.animation.image
-  const matrices=Float32Array.from(data as Uint16Array,DataUtils.fromHalfFloat)
+  const {width,height}=asset.animation.image
   const soles:number[][]=[[],[]]
   for(let i=0;i<position.count;i++){
     if(position.getY(i)*2.1<.016)soles[Number(position.getX(i)>0)].push(i)

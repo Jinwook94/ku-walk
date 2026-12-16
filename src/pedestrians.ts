@@ -1,4 +1,6 @@
 import {loadWalkCache} from './ku-walk-cache'
+import {runWorker} from './world-client'
+import type {CampusWalks} from './ku-walk-worker'
 import { createBasketball } from './ku-basketball'
 import { createJayuStudents } from './ku-jayu-students'
 import { createGlasses } from './ku-student-glasses'
@@ -13,7 +15,7 @@ import {
 } from 'three'
 import type { Geography } from './geo'
 import { createWalkLoops,onMainRoad,type WalkLoop } from './pedestrian-paths'
-import { castBatches,loadPedestrianModels,type AtlasLoader,type PedestrianLighting } from './pedestrian-models'
+import { boneMatrices,castBatches,loadPedestrianModels,type AtlasLoader,type PedestrianLighting } from './pedestrian-models'
 import { pedestrianTrip } from './traffic-rules'
 import type { SignalPlan } from './traffic-signals'
 
@@ -64,6 +66,21 @@ function walkers(loop:WalkLoop,seed:number,kinds:number):Walker[] {
   })
 }
 
+async function prepareWalks(geo:Geography,file?:string){
+  if(file && globalThis.Worker){
+    try{
+      const worker=new Worker(new URL('./ku-walk-worker.ts',import.meta.url),{type:'module'})
+      const ready=await runWorker<CampusWalks>(worker,file,AbortSignal.timeout(12000))
+      if(ready)return ready
+      file=undefined // The worker already tried the archive.
+    }catch{
+      // A blocked worker can still use the verified cache on this thread.
+    }
+  }
+  const cached=file && await loadWalkCache(file)
+  return {loops:cached||await createWalkLoops(geo),zones:undefined}
+}
+
 export async function createPedestrians(geo: Geography,world: Group,lighting: PedestrianLighting,
                                         signals:SignalPlan,signalTime:()=>number,
                                         warmTextures?:(textures:Texture[])=>Promise<void>,walkCache?:string,compressed?:AtlasLoader) {
@@ -72,11 +89,11 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
     await warmTextures?.(assets.map(asset=>asset.atlas))
     return assets
   })
-  const walks=campus && walkCache ? loadWalkCache(walkCache).then(paths=>paths??createWalkLoops(geo)) : createWalkLoops(geo)
-  const [assets,loops]=await Promise.all([models,walks])
+  const [assets,{loops,zones}]=await Promise.all([models,prepareWalks(geo,campus?walkCache:undefined)])
+  const matrices=campus ? assets.map(boneMatrices) : undefined
+  const feet=matrices?.map((values,i)=>soleTracks(assets[i],values))
+  const rigs=feet?.map((tracks,i)=>groundRig(assets[i],tracks,capacity,matrices![i]))
   const terrace=campus ? createJayuStudents(geo,world,assets,lighting) : undefined
-  const feet=campus ? assets.map(soleTracks) : undefined
-  const rigs=feet?.map((tracks,i)=>groundRig(assets[i],tracks,capacity))
   const posed=assets.map((asset,i)=>({...asset,animation:rigs?.[i]?.animation??asset.animation}))
   const batches=posed.map(asset=>castBatches(asset,capacity,lighting))
   for(const batch of batches) for(const entry of batch.meshes) {
@@ -87,7 +104,7 @@ export async function createPedestrians(geo: Geography,world: Group,lighting: Pe
     world.add(entry.mesh)
   }
   const paths=loops.map((loop,i)=>({loop,walkers:walkers(loop,i,batches.length)}))
-  const flow=campus ? createStudentFlow(paths) : undefined
+  const flow=campus ? createStudentFlow(paths,zones) : undefined
   const crosswalks=signals.crossings.flatMap(crossing=>{
     const half=crossing.length*.5+.55
     const heading=Math.atan2(crossing.fx,crossing.fz)

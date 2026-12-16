@@ -4,7 +4,7 @@ import {unpackModel,type PedestrianPack} from './pedestrian-codec'
 import { sculptStudent,studentFinish,studentSilhouette } from './ku-student-portrait'
 import { studentDyes,studentModels } from './ku-students'
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, HalfFloatType, InstancedBufferAttribute, InstancedMesh,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DoubleSide, HalfFloatType, InstancedBufferAttribute, InstancedMesh,
   MeshLambertMaterial, MeshStandardMaterial, LinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, TextureLoader, type Matrix4,type Texture,
 } from 'three'
 
@@ -45,6 +45,15 @@ export interface PedestrianAsset {
 }
 
 type Asset=PedestrianAsset
+
+// The shoe tracks and the ground solver use the same immutable clip.
+// Decode once, without the temporary array made by TypedArray.from.
+export function boneMatrices(asset:PedestrianAsset){
+  const data=asset.animation.image.data as Uint16Array
+  const matrices=new Float32Array(data.length)
+  for(let i=0;i<data.length;i++)matrices[i]=DataUtils.fromHalfFloat(data[i])
+  return matrices
+}
 
 interface Pack {
   attention?:AttentionRig

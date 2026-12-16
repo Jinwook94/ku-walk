@@ -1,10 +1,10 @@
 import {
   DataTexture,DataUtils,HalfFloatType,LinearFilter,Matrix4,Quaternion,RGBAFormat,Vector3,
 } from 'three'
-import type {PedestrianAsset} from './pedestrian-models'
+import {boneMatrices,type PedestrianAsset} from './pedestrian-models'
 
 const up=new Vector3(0,1,0)
-const {fromHalfFloat,toHalfFloat}=DataUtils
+const {toHalfFloat}=DataUtils
 
 // Fit a two-bone chain to a new ankle position. Keep the original bending
 // plane so the knee continues to point along the captured walking motion.
@@ -35,7 +35,7 @@ function turn(start:Vector3,end:Vector3,toStart:Vector3,toEnd:Vector3){
 
 // Extra rows belong to this world. Cached walk and idle clips are immutable.
 // The colour and shadow passes read the very same corrected bone matrices.
-export function groundRig(asset:PedestrianAsset,soles:Float32Array[],capacity:number){
+export function groundRig(asset:PedestrianAsset,soles:Float32Array[],capacity:number,values=boneMatrices(asset)){
   const legs=asset.attention?.legs
   if(!legs)return
   // Ara blends the sole into the shin as well as the foot. Read the
@@ -52,7 +52,6 @@ export function groundRig(asset:PedestrianAsset,soles:Float32Array[],capacity:nu
   })
   const {width,height,data}=asset.animation.image
   const stride=width*4
-  const values=Float32Array.from(data as Uint16Array,fromHalfFloat)
   const buffer=new Uint16Array((height+capacity)*stride)
   buffer.set(data as Uint16Array)
   const animation=new DataTexture(buffer,width,height+capacity,RGBAFormat,HalfFloatType)

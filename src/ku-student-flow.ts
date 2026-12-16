@@ -20,20 +20,12 @@ function gateDistance(time:number,offset:number){
 
 interface Path {loop:WalkLoop;walkers:{offset:number}[]}
 
-// Yield along the existing pavement. Walking off the path at an intersection
-// can put the student on a stair, through a planter or into the road.
-export function createStudentFlow(paths:Path[]){
-  const horizon=4,interval=.125,steps=Math.round(horizon/interval)
-  const walkers=paths.flatMap(({loop,walkers})=>walkers.map(person=>({
-    loop,person,travel:loop.circuit ? gateDistance : pathDistance,side:0,look:0,steer:0,delay:0,rate:0,target:0,distance:0,
-    forecast:new Float32Array((steps+1)*3),
-  })))
-  const byPerson=new Map(walkers.map(w=>[w.person,w]))
+export function studentZones(loops:WalkLoop[]){
   // Cache which intervals actually come near a different route. Mark
   // several metres upstream so the speed change begins before the junction.
   const zones=new Map<WalkLoop,Uint8Array>()
   const grid=new Map<string,{loop:WalkLoop;x:number;z:number}[]>()
-  for(const {loop} of paths){
+  for(const loop of loops){
     const data=loop.frames
     for(let i=0;i<data.length;i+=4){
       const key=Math.floor(data[i]/2)+','+Math.floor(data[i+2]/2)
@@ -42,7 +34,7 @@ export function createStudentFlow(paths:Path[]){
       grid.set(key,cell)
     }
   }
-  for(const {loop} of paths){
+  for(const loop of loops){
     const data=loop.frames,count=data.length/4
     const zone=new Uint8Array(count)
     for(let i=0;i<count;i++){
@@ -56,7 +48,18 @@ export function createStudentFlow(paths:Path[]){
     }
     zones.set(loop,zone)
   }
+  return zones
+}
 
+// Yield along the existing pavement. Walking off the path at an intersection
+// can put the student on a stair, through a planter or into the road.
+export function createStudentFlow(paths:Path[],zones=studentZones(paths.map(p=>p.loop))){
+  const horizon=4,interval=.125,steps=Math.round(horizon/interval)
+  const walkers=paths.flatMap(({loop,walkers})=>walkers.map(person=>({
+    loop,person,travel:loop.circuit ? gateDistance : pathDistance,side:0,look:0,steer:0,delay:0,rate:0,target:0,distance:0,
+    forecast:new Float32Array((steps+1)*3),
+  })))
+  const byPerson=new Map(walkers.map(w=>[w.person,w]))
   type Walker=typeof walkers[number]
   const pairs:{lead:Walker;friend:Walker;room:Float32Array}[]=[]
   for(const {loop,walkers:list} of paths){

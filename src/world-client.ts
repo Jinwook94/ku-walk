@@ -3,6 +3,7 @@ import {preloadShops} from './ku-shop-catalog'
 import {presets} from './lighting-presets'
 import type {ArchiveRequest,ArchiveResult} from './world-archive'
 import type {SerializedMesh} from './mesh-transfer'
+import type {CampusWalks} from './ku-walk-worker'
 import type {WorldBuildStage} from './world'
 import {campusGateCamera} from './ku-campus-layout'
 import {anamStart} from './ku-anam-exit2-layout'
@@ -94,7 +95,7 @@ export function packReader(base:string) {
   }
 }
 
-export function runWorker<T extends ArchiveResult|{meshes:SerializedMesh[]}>(worker:Worker,input:unknown,signal:AbortSignal,progress?:WorldProgress,keepAlive=false) {
+export function runWorker<T extends ArchiveResult|{meshes:SerializedMesh[]}|CampusWalks>(worker:Worker,input:unknown,signal:AbortSignal,progress?:WorldProgress,keepAlive=false) {
   return new Promise<T|undefined>((resolve,reject) => {
     const abort = () => {
       cleanup()
