@@ -1,7 +1,7 @@
 import {renderMemory} from './render-memory'
 import {CanvasTexture,InstancedMesh,Mesh,PerspectiveCamera,type Object3D,type WebGLRenderer} from 'three'
 import {mipLevel,paintMip,panelFootprint,type Footprint} from './ku-shop-mips'
-import {canWarmSurroundings} from './render-capacity'
+import {canWarmSurroundings,tabletView} from './render-capacity'
 
 type Paint=(ctx:CanvasRenderingContext2D,canvas:HTMLCanvasElement)=>void
 
@@ -37,6 +37,9 @@ export class PaintedTexture extends CanvasTexture {
 type Entry={mesh:Mesh,map:PaintedTexture,seen:number,bytes:number,single:boolean,footprint?:Footprint}
 export function campusArtwork(){
   const warm=canWarmSurroundings()
+  // Tablets stream whole street sections. A registered panel may still
+  // be hidden by that policy, so leave its upload to the visibility pass.
+  const forecastPanels=!tabletView()
   const normalBudget=(warm?160:32)*1024*1024
   let budget=normalBudget
   const entries=new Map<PaintedTexture,Entry>()
@@ -105,7 +108,7 @@ export function campusArtwork(){
         entry={mesh,map,seen:-Infinity,bytes:0,single:stationary && !(mesh instanceof InstancedMesh)}
         entries.set(map,entry)
         owned.add(entry)
-        if(warm && stationary)forecast.push(entry)
+        if(forecastPanels && stationary)forecast.push(entry)
       }else entry.single=false
       const art=entry
       const before=mesh.onBeforeRender
@@ -134,17 +137,21 @@ export function campusArtwork(){
   }
   return {
     bind,
-    // After the first render, world matrices are current. Spread desktop
-    // uploads across frames so a pan cannot expose an entire cold campus.
+    // After the first render, world matrices are current. Prepare fixed
+    // artwork in small slices so a pan cannot expose an entire cold campus.
     prepare(renderer:WebGLRenderer,camera:PerspectiveCamera,ms:number){
-      if(!renderMemory.prefetch || cursor>=forecast.length || bytes>=budget)return
+      if(!renderMemory.canWarmTextures || cursor>=forecast.length || bytes>=budget)return
+      if(!warm)ms=Math.min(ms,1)
       const start=performance.now()
       while(cursor<forecast.length && performance.now()-start<ms){
         const entry=forecast[cursor++]
         if(resident.has(entry))continue
         const level=desired(entry,camera,renderer.domElement.height)
+        // On smaller devices only prepare nearby panels with known bounds
+        // and leave space for visible artwork with no predictable footprint.
+        if(!warm && (!entry.footprint || entry.footprint.bounds.distanceToPoint(camera.position)>120))continue
         const {map}=entry
-        if(bytes+(map.widthPx>>level)*(map.heightPx>>level)*4>budget)continue
+        if(bytes+(map.widthPx>>level)*(map.heightPx>>level)*4>budget*(warm?1:.75))continue
         install(entry,level)
         entry.seen=frame
         renderer.initTexture(map)

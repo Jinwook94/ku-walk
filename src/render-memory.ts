@@ -39,6 +39,9 @@ export function createRenderMemory(gpuLimit:number,sourceLimit:number){
     get level(){return pressure},
     get scale(){return pressure===2?.62:pressure===1?.81:1},
     get prefetch(){return pressure===0 && ratio()<.92},
+    // Uploading a decoded bitmap frees its CPU copy. Soft pressure from
+    // sources alone should not hold those uploads until the first pan.
+    get canWarmTextures(){return pressure<2 && gpu<gpuLimit*.77},
     snapshot:()=>({gpu,sources,reserved,gpuLimit,sourceLimit,pressure,peak,changes,denied}),
   }
 }

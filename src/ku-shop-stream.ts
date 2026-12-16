@@ -377,7 +377,15 @@ export function streamShops(world:Group,clusters:Cluster[],assets?:PreparedShops
         s.seen=frame
         const level=Math.min(quick?.bytes?3:2,desired(s))
         if(quick?.bytes && level>=3 && !resident.has(s))continue
-        if(check(s,level))continue
+        if(check(s,level)){
+          // A panorama can finish decoding in a single batch. Drain the
+          // remaining bitmaps over subsequent frames, ahead of the turn.
+          if(wide && s.map.image && uploads<2 && renderMemory.canWarmTextures){
+            renderer.initTexture(s.map)
+            uploads++
+          }
+          continue
+        }
         const bitmap=distant?.take(i,level)
         if(bitmap){
           release(s)
@@ -393,14 +401,17 @@ export function streamShops(world:Group,clusters:Cluster[],assets?:PreparedShops
     // These images are also used on transparent panes, so they cannot be
     // replaced with an opaque sheet while decoding. Prefetch just outside
     // the frustum and asynchronously upgrade the existing texture in place.
-    // Only admit a prepared pane where it satisfies the projected texel
-    // bound. Keep the original near artwork and all alpha sorting intact.
+    // On a cold desktop turn keep the prepared alpha pane until the full
+    // WebP arrives, instead of synchronously repainting the whole street.
+    // Close-ups still get their original pixels immediately. check() keeps
+    // requesting upgrades whenever the prepared mip is too coarse.
     const panes=distant?.takePanes?.()
     const paneLevel=distant?.paneLevel??2
     for(const {id,mesh,job} of singles){
       const s=job.surface
       const pane=panes?.get(id)
-      if(panes && pane && !resident.has(s) && desired(s)>=paneLevel && pixels+pane.width*pane.height*4<=pixelBudget){
+      if(panes && pane && !resident.has(s) && pixels+pane.width*pane.height*4<=pixelBudget &&
+        (desired(s)>=paneLevel || (wide && s.footprint && s.footprint.bounds.distanceToPoint(camera.position)>24))){
         install(s,pane,paneLevel)
         s.seen=frame
         preparedPanes.add(s)

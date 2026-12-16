@@ -40,12 +40,17 @@ test('cell packing keeps fractional styles, over-range normals and exact geometr
 
 test('memory pressure, hysteresis, reservations and duplicate completion',()=>{
   const m=createRenderMemory(100,200)
+  m.sample(44,180)
+  assert(!m.prefetch && m.canWarmTextures)
+  m.sample(91,150)
+  assert(!m.canWarmTextures)
   m.sample(44,150)
   const done=m.reserve(50)
   assert(!m.reserve(1))
   m.sample(44,150)
   assert.equal(m.level,2)
   assert(!m.prefetch)
+  assert(!m.canWarmTextures)
   done()
   done()
   assert.equal(m.snapshot().reserved,0)
