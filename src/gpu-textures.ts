@@ -2,7 +2,8 @@ import {
   CompressedTexture,RGBA_ASTC_4x4_Format,RGBA_BPTC_Format,RGBA_ETC2_EAC_Format,
   SRGBColorSpace,type WebGLRenderer,
 } from 'three'
-import type {NativePack,TextureJob,TextureResult} from './gpu-texture-worker'
+import type {NativePack} from './gpu-texture-worker'
+import {readTexture,releaseTextureWorker} from './gpu-texture-client'
 import {renderMemory} from './render-memory'
 
 const variants=[
@@ -16,39 +17,6 @@ const assets:Record<string,Asset>=import.meta.env.KU_GPU_TEXTURES??{}
 let active=0,bytes=0,loaded=0,fallbacks=0,live=0
 const formats=new Set<number>()
 let latestFailure:string|undefined
-let reader:Worker|undefined,serial=0
-const waiting=new Map<number,(result:TextureResult)=>void>()
-function read(pack:NativePack,signal?:AbortSignal){
-  return new Promise<ArrayBuffer>((resolve,reject)=>{
-    signal?.throwIfAborted()
-    if(!reader){
-      reader=new Worker(new URL('./gpu-texture-worker.ts',import.meta.url),{type:'module'})
-      reader.onmessage=({data}:MessageEvent<TextureResult>)=>waiting.get(data.id)?.(data)
-      reader.onmessageerror=reader.onerror=()=>{
-        for(const [id,done] of waiting)done({id,error:'Texture worker failed'})
-        reader?.terminate()
-        reader=undefined
-      }
-    }
-    const id=++serial
-    const cancel=()=>{
-      reader?.postMessage({cancel:id})
-      waiting.get(id)?.({id,error:'Texture request cancelled'})
-    }
-    const timeout=setTimeout(cancel,30000)
-    waiting.set(id,({decoded,error})=>{
-      clearTimeout(timeout)
-      signal?.removeEventListener('abort',cancel)
-      waiting.delete(id)
-      if(decoded)resolve(decoded)
-      else reject(Error(error))
-    })
-    signal?.addEventListener('abort',cancel,{once:true})
-    const base=new URL(import.meta.env.BASE_URL+'gpu-textures/',document.baseURI).href
-    try{reader.postMessage({id,base,pack} satisfies TextureJob)}
-    catch(error){waiting.get(id)?.({id,error:String(error)})}
-  })
-}
 export const compressedTextures={
   get bytes(){return bytes},
   snapshot:()=>({active,loaded,live,bytes,fallbacks,latestFailure,formats:[...formats]}),
@@ -89,7 +57,7 @@ export async function gpuTexture(renderer:WebGLRenderer,name:string,signal?:Abor
   if(!release)return
   active++
   try{
-    const decoded=await read(pack,signal)
+    const decoded=await readTexture(pack,signal)
     signal?.throwIfAborted()
     const texture=nativeTexture(decoded,format,asset.width,asset.height)
     live++
@@ -110,6 +78,6 @@ export async function gpuTexture(renderer:WebGLRenderer,name:string,signal?:Abor
     return
   }finally{
     release()
-    if(!--active){reader?.terminate();reader=undefined}
+    if(!--active)releaseTextureWorker()
   }
 }

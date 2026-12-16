@@ -7,15 +7,15 @@ const scope=self as DedicatedWorkerGlobalScope
 // Each request gets its own deadline. A slow but healthy connection must
 // not discard the completed packs and trigger a full procedural rebuild.
 // The parent terminates this worker on cancellation, including during retry.
-async function download(url:string,retry=true):Promise<ArrayBuffer>{
+async function download(url:string,initial:boolean,retry=true):Promise<ArrayBuffer>{
   try{
-    const response=await fetch(url,{signal:AbortSignal.timeout(15000)})
+    const response=await fetch(url,{signal:AbortSignal.timeout(15000),priority:initial?'high':'auto'})
     if(response.ok)return await response.arrayBuffer()
     if(response.status<500 && response.status!==408)retry=false
     throw Error('Geometry HTTP '+response.status)
   }catch(error){
     if(!retry)throw error
-    return download(url,false)
+    return download(url,initial,false)
   }
 }
 
@@ -53,14 +53,19 @@ async function read(input:ArchiveRequest) {
     scope.postMessage({stage:'roads'})
   }
   const buffers:ArrayBuffer[]=[]
+  // Start the longest transfers first without changing the survey order
+  // in the returned buffers. Leave camera-ranked stream batches alone.
+  const initial=!('packs' in input)
+  const slots=packs.map((_,i)=>i)
+  if(initial)slots.sort((a,b)=>packs[b].bytes-packs[a].bytes)
   const started=performance.now()
   let cursor=0,completed=0
   async function fetchNext(){
     while(cursor<packs.length){
-      const slot=cursor++
+      const slot=slots[cursor++]
       const {file,raw,bytes}=packs[slot]
       if(!/^[a-f0-9]{64}\.bin$/.test(file))throw Error('Invalid geometry pack name')
-      const data=await download(input.base+file)
+      const data=await download(input.base+file,initial)
       if(data.byteLength!==bytes||await digest(data)+'.bin'!==file)throw Error('Geometry checksum mismatch')
       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
       const buffer=await new Response(stream).arrayBuffer()
