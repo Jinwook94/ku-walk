@@ -47,7 +47,9 @@ export const eastDoor={
 // photograph. Taper with the paving and stop short of the cross path.
 export const courtBeds=[-1,1].map(side=>{
   const at=(v:number,d:number)=>eastDoor.point(side*(3.69+1.25*(v-1.47)/14.13+d),v)
-  return [at(3.65,0),at(9.85,0),at(9.85,1.16),at(3.65,1.16)]
+  // The southeast path bends back along the right edge of the court.
+  if(side>0)return [at(9.4,1.1),at(12.1,1.1),at(12.1,2.26),at(9.4,2.26)]
+  return [at(10.25,0),at(14.75,0),at(14.75,1.16),at(10.25,1.16)]
 })
 const courtRings=courtBeds.map(points=>points.flat())
 const entryRing=[...east.ring.slice(0,8),...point(-2.25,0),...point(-2.25,-1.2),
@@ -266,7 +268,7 @@ export const blocks:NonNullable<ScienceLayout['blocks']>=(x,z,y,r,head)=>{
   const lateral=(x+611.9)*.049201+(z-394.5)*.998789
   if(depth>-.16-r&&depth<6.76+r&&Math.abs(Math.abs(lateral)-1.115)<.15+r)return true
   if(depth>6.42-r&&depth<6.74+r&&Math.abs(lateral)<1.22+r)return true
-  if(x> -673&&x< -655&&z>462&&z<476&&courtRings.some(ring=>inside(ring,x,z,r)))return true
+  if(x> -674&&x< -655&&z>462&&z<480&&courtRings.some(ring=>inside(ring,x,z,r)))return true
   if(z>452&&z<480&&entrances.some(e=>e.blocked(x,z,r)))return true
   if(x< -765&&z>443&&westHedge.some(([a,b])=>
     Math.abs((x-a)*.862-(z-b)*.507)<1.08+r&&Math.abs((x-a)*.507+(z-b)*.862)<.565+r))return true

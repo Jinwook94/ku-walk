@@ -1736,7 +1736,12 @@ void main() {
       // The interpolated slot can be slightly below an integer at column zero.
       float labelIndex = floor(style+.5);
       vec2 localUV = mix(vec2(.027,.04),vec2(.973,.96),clamp(vMeters,0.0,1.0));
-      if (labelIndex < 0.0) {
+      // The first 2048 negative styles are halves of 1024 cells.
+      if (labelIndex < -2048.0) {
+        float part = -labelIndex-2049.0;
+        localUV.x = (mod(part,4.0)+localUV.x)*.25;
+        labelIndex = floor(part*.25);
+      } else if (labelIndex < 0.0) {
         float part = -labelIndex-1.0;
         localUV.x = (mod(part,2.0)+localUV.x)*.5;
         labelIndex = floor(part*.5);

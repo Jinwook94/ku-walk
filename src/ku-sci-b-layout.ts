@@ -151,11 +151,13 @@ export const labBank={left:46.57,right:54.81,mouth:50.91,width:1.17,front:4.83,r
 // B08 forks between the upper service lane and road 90. Keep the
 // diagonal link from road 499 to 441 outside the downhill end of the bed.
 // Each cross section gives the distance along the lab and both curb lines.
+// The two student lanes turn back at (36.93, 21.63), 0.55 m either side.
+// Keep the downhill kerb and the three trunks behind both lanes.
 export const forkBed=[
-  [34.6,20.24,20.24],[34.82,19.43,21.15],[35.34,18.67,21.78],
-  [36.26,17.92,22.19],[37.6,17.21,22.31],[40,16.28,22.42],
-  [44,14.94,22.66],[49,13.54,22.83],[53,13.07,22.93],
-  [55,13.18,22.59],[56.1,13.84,21.6],[57,15.4,20.15],[57.3,17.71,17.71]
+  [34.6,19.95,19.95],[34.82,19.43,20.22],[35.34,18.67,20.4],
+  [36.26,17.92,20.5],[37.6,17.21,20.55],[40,16.28,20.61],
+  [44,14.94,20.7],[49,13.54,20.81],[53,13.07,20.86],
+  [55,13.18,20.69],[56.1,13.84,20.25],[57,15.4,19.41],[57.3,17.71,17.71]
 ] as const
 export const bankEnd=44.5
 export const labGuide={u:26.12,v:11.69}
@@ -222,7 +224,7 @@ export const endBed={left:6.6,right:8.7,back:2.55,front:7.1}
 // Keep both the outer path and the narrow passage behind the pier clear.
 export const mediHedge={start:14.18,end:19.7,front:4.99,back:5.32}
 export const stairGarden={front:4.39,back:9.6,outer:5.76,lampU:5.45,lampV:4.72}
-export const upperPosts=[[3.65,-3.15,.095],[3.65,-.49,.095]] as const
+export const upperPosts=[[3.65,-2.65,.095],[3.65,-.49,.095]] as const
 export const junction={left:2.2,right:4.42,toe:5.2,start:7.2,run:.33,rise:.16,base:36.18,end:11.6}
 export const farMarkers=Array.from({length:15},(_,i)=>8.4+2.7*i)
 export const slope=axis(-871.9,429.6,-833.6,491.5)
@@ -253,7 +255,7 @@ export const planting:[Axis,number,number,number][]=[
   [tech,12.3,18.6,7.45],[tech,23,17.3,9.1],[tech,30,19,8.8],[tech,43,18,8.6],
   [tech,51,19,10.3],[tech,61,17,10.2],[tech,34.6,18.55,10.9],[tech,48,17.92,11.1],[tech,55.1,18.51,9.7],
   [tech,58,22.4,10.7],[tech,61.3,24.9,11.2],[tech,57.3,28.4,8.1],[tech,60.7,29.9,9.6],[lab,37.32,19.08,3.12],[lab,40.41,18.13,3.48],[lab,45.22,16.54,4.06],
-  [lab,39.8,21.36,8.6],[lab,46.9,21.23,10.2],[lab,53.62,21.12,8.85],
+  [lab,39.8,19.76,8.6],[lab,46.9,19.78,10.2],[lab,53.62,19.82,8.85],
   [lab,50.47,16.3,7.8],[lab,55,16.56,8.37],
   [lab,42.8,33.36,9.85],[lab,48.4,33.11,10.41],[lab,53.25,34.28,8.69],
   [lab,16.4,10.6,9.5],[lab,5,14,7.5],[lab,15,16.5,6.3],
@@ -276,7 +278,7 @@ export const terrace={front:14.14,back:16.54,mid:15.31,lift:.342}
 export const terraces=industryBeds.slice(0,3)
 // B10. Keep the access aisle and the central flight clear.
 export const industryCones=[[25.1,13.94],[30.3,13.94],[35.8,13.94],[43.2,13.94],
-  [46.4,13.94],[28.72,7.97],[30.98,7.97],[47.32,7.97],[49.66,7.97]]
+  [46.4,13.94],[28.72,7.97],[30.98,7.97],[47.32,7.46],[49.66,7.97]]
 const trunks=planting.map(([a,u,d])=>a.at(u,d))
 export function blocks(x:number,z:number,y:number,r:number,head:number){
   if(x< -1030||x> -826||z<390||z>659)return false

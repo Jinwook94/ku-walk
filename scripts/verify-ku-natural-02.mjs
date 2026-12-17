@@ -44,6 +44,12 @@ test('convex walls face out, all centres solid',()=>{
 })
 const fork=[-593.3,700.9]
 for(const [name,points] of Object.entries({
+  // Follow sidewalk 631 and road 244 into the fork before turning north on 49.
+  // Reversing 244 would shortcut through the shops on the way to the gate.
+  'Anam-ro to Nobel Plaza (201 m)':[
+    [-536.5,724],[-536,736.3],[-549.7,742.8],[-555.1,731.9],[-555.2,731.8],fork,
+    [-587.7,679.3],[-587.5,673.7],[-613.7,666.1],[-624.6,672.1],[-651.5,686.9],[-661,692.1],[-664.4,692.8],
+  ],
   north:[[-587.5,673.7],[-587.7,679.3],fork],
   west:[fork,[-607.3,689.9],[-610.4,686.1]],
   south:[fork,[-623.6,749.2]],

@@ -1321,9 +1321,9 @@ function labFork(c:ScienceContext,k:Kit){
         const p=side>0?0:1,q=1-p
         k.batch.quad(at(p,.09),at(q,.09),at(q,.34),at(p,.34),tint((i+j)%2?'#b0aba1':'#b8b5aa'),normal,21)
         strip(u,w,v-.09,v+.09,d-.09,d+.09,.344,'#c4c1b6')
-        const offset=side<0?-.42:2
+        const offset=side<0?-.42:3.96
         strip(u,w,v+offset-.052,v+offset+.052,d+offset-.052,d+offset+.052,.236,white,5)
-        if(side>0)strip(u,w,v,v+1.61,d,d+1.61,.222,'#aa8771',60)
+        if(side>0)strip(u,w,v,v+3.58,d,d+3.58,.222,'#aa8771',60)
       }
       if(u<35.4||u>56.6)continue
       const seed=i*17+j,m=(u+w)/2
@@ -1350,7 +1350,7 @@ function labFork(c:ScienceContext,k:Kit){
   for(let u=46;u<57;u++)strip(u,u+1,12.3,18,12.3,18,.191,'#999490',47)
   // Fill the rounded end with low groundcover below the sign.
   for(let j=0;j<16;j++){
-    const u=35.49+.39*(j%4),v=19.61+.47*Math.floor(j/4)
+    const u=35.62+.39*(j%4),v=18.97+.32*Math.floor(j/4)
     cluster(k.batch,pt(u,v,.393),.43,.18+.1*Math.cos(j),.45,tint(j%2?'#667339':'#586332'),270+j,81,1.16)
   }
   for(let u=36;u<56;u++)strip(u,u+1,29.72,29.83,29.72,29.83,.244,'#e5dfcd',5)
@@ -1367,10 +1367,10 @@ function labFork(c:ScienceContext,k:Kit){
     for(let n=0;n<3;n++)arc(i+.13+n*.29,i+.23+n*.29,.264,'#eebe4d')
   }
   // Unreadable sign, viewed from its galvanized back, and a box lantern.
-  const pole=(y:number)=>pt(35.85,20.45,y)
+  const pole=(y:number)=>pt(35.85,20.08,y)
   tube(k.batch,pole(.22),pole(2.71),.042,tint('#8e908c'),.035,8)
-  const h=ground(35.85,20.45)
-  k.box(35.81,35.84,h+2.11,h+2.73,20.2,20.7,'#b3b4ac',20,true)
+  const h=ground(35.85,20.08)
+  k.box(35.81,35.84,h+2.11,h+2.73,19.83,20.33,'#b3b4ac',20,true)
   const base=ground(41.3,16.55)
   k.box(41.23,41.37,base+.23,base+3.64,16.48,16.62,'#45484a',20,true)
   k.box(41.21,41.39,base+3.54,base+3.67,15.74,16.64,'#414345',20,true)

@@ -40,13 +40,16 @@ export function parentMesh(mesh){
   }
   if(count-exact.length<count*.24)return
   const tint=Float32Array.from(pigment,n=>n/(pigment instanceof Uint16Array?65535:1))
+  // A more accurate parent for dense facades avoids loading several
+  // multi-megabyte detail packets at once across the plaza.
+  const tolerance=mesh.name.includes('@dense/') ? .17 : count>=150000 && mesh.name.startsWith('Road tile ') ? .25 : .38
   let error=0
   for(const indices of batches.values()){
     let reduced=indices
-    if(indices.length>=180){
+    if(indices.length>=96){
       const [result,delta]=MeshoptSimplifier.simplifyWithAttributes(
         Uint32Array.from(indices),p,3,tint,3,[.25,.3,.2],null,
-        Math.floor(indices.length*.08/3)*3,.38,['Sparse','ErrorAbsolute','Permissive','Prune'])
+        Math.floor(indices.length*.035/3)*3,tolerance,['Sparse','ErrorAbsolute','Permissive','Prune'])
       // A tiny isolated component may be pruned, but do not discard an
       // entire material group or a complete tile.
       if(result.length && result.length<indices.length && Number.isFinite(delta)){

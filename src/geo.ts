@@ -630,9 +630,18 @@ export class Geography {
           return [kind,width,1,0,1,name,r]
         return templeLane(hillRoad(road))
       })}
-      this.data={...data,buildings:[...mapped.filter(b=>!oldGateRoof(b)),...surveyed,...gateRowBuildings],points:[...data.points.filter(p=>!oldTree24(p)).map(hillPointFeature).map(alignExitTwo).map(p=>southWalkTree(sealTree(southTree(laneStreetPoint(alignExitThree(trees87(tree27(tree25(tree9(p)))))))))),...soupTrees,...westTrees,...boundaryTrees,yardTree,...hillTrees,...gardenTrees,...roadside162,...avenueTrees(data.points)],
+      // Surveyed crossing replacements refer to indices before the tree swap.
+      const replaced=new Set(markings?.replacedPoints)
+      const replacedPoints:number[]=[]
+      let removed=0
+      const retained=data.points.filter((p,i)=>{
+        if(oldTree24(p)){removed++;return false}
+        if(replaced.has(i))replacedPoints.push(i-removed)
+        return true
+      })
+      this.data={...data,buildings:[...mapped.filter(b=>!oldGateRoof(b)),...surveyed,...gateRowBuildings],points:[...retained.map(hillPointFeature).map(alignExitTwo).map(p=>southWalkTree(sealTree(southTree(laneStreetPoint(alignExitThree(trees87(tree27(tree25(tree9(p)))))))))),...soupTrees,...westTrees,...boundaryTrees,yardTree,...hillTrees,...gardenTrees,...roadside162,...avenueTrees(data.points)],
         markings:markings && {
-          ...markings,lines:[...markings.lines.filter(line=>!oldHillLine(line) && !isBukaksan29OldCurb(line) && !isGaeunsanOldLine(line)).flatMap(trimBukaksan31Curb),...gaeunsanLines,...sungryeLines],
+          ...markings,replacedPoints,lines:[...markings.lines.filter(line=>!oldHillLine(line) && !isBukaksan29OldCurb(line) && !isGaeunsanOldLine(line)).flatMap(trimBukaksan31Curb),...gaeunsanLines,...sungryeLines],
           crossings:[...markings.crossings.map(hillCrossing).map(surveyedGaeunsanCrossing).map(jongam45Crossing),...bukaksan29Crosswalks,...bukaksan31Crosswalks],
           arrows:[...(markings.arrows ?? []),...gaeunsanArrows],
         }}

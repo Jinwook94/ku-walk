@@ -39,11 +39,13 @@ const signs: [string, string, number][] = [
 const words = signs.flatMap(([ink,names,weight]) =>
   names.split('|').map(text => ({text,ink,weight})))
 
-// Road paint uses the full-cell UV convention of material 37. For material
-// 15 a negative style stores -(2 * physical slot + half + 1). This leaves
-// all legacy slots intact and reserves 256 texels for longer lines.
-const compact=(word:typeof words[number])=>word.ink!=='#fafafa' && (word.text.length<=4 || word.text==='샌드프레소' || word.text==='이마트24')
-const full=words.filter(word=>!compact(word))
+// Keep road paint and banner strips in whole cells. Material 15 uses
+// negative styles for two or four legends sharing one physical cell.
+const partsFor=(word:typeof words[number])=>word.ink==='#fafafa'||word.text.length>6?1:word.text.length<=2?4:2
+const full=words.filter(w=>partsFor(w)===1)
+const halves=words.filter(w=>partsFor(w)===2)
+const quarters=words.filter(w=>partsFor(w)===4)
+const quarterStart=full.length+Math.ceil(halves.length/2)
 const strips=prints.flatMap(name=>Array.from({length:sections},(_,section)=>({
   text:name+'-'+section,ink:'#ffffff',weight:700,name,section
 })))
@@ -52,8 +54,8 @@ const plaques=[
   {text:'산학관',ink:'#6b3830',weight:700},
   {text:'고려대 CJ식품안전관',ink:'#35444a',weight:700},
 ]
-export const scienceLabels:Array<typeof words[number] | typeof strips[number]>=[...full,...words.filter(compact),...strips,...plaques]
-const wordCells=full.length+Math.ceil((words.length-full.length)/2)
+export const scienceLabels:Array<typeof words[number] | typeof strips[number]>=[...full,...halves,...quarters,...strips,...plaques]
+const wordCells=quarterStart+Math.ceil(quarters.length/4)
 export const scienceCellCount=wordCells+strips.length+plaques.length
 export function printStyle(base:number,name:Print,section:number){
   return base+wordCells+prints.indexOf(name)*sections+section
@@ -65,6 +67,10 @@ export function scienceSlot(base:number,index:number){
   }
   const offset=index-full.length
   if(offset<0)return {cell:base+index,half:0,parts:1,style:base+index}
+  if(offset>=halves.length){
+    const part=offset-halves.length,cell=base+quarterStart+Math.floor(part/4),half=part%4
+    return {cell,half,parts:4,style:-(2049+4*cell+half)}
+  }
   const cell=base+full.length+Math.floor(offset/2),half=offset%2
   return {cell,half,parts:2,style:-(2*cell+half+1)}
 }

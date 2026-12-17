@@ -107,7 +107,7 @@ const walls=perimeter.map((a,i)=>segment(a,perimeter[(i+1)%perimeter.length]))
 export const eastCorner=axes(-607.5,671.95,.282)
 export const eastMirror:Point=[-633.8,669.45]
 export const entryTrees:Point[]=[[-600,664.4],[-607,662],[-604,671.4],[-598.6,672.85],[-595.4,664],[-619,675.7]]
-export const gateStones:Point[]=[[-592.1,675.1],[-592.1,673.55],[-592.1,670.3],[-592.1,668.4]]
+export const gateStones:Point[]=[[-592.1,675.1],[-592.1,674.14],[-592.1,670.3],[-592.1,668.4]]
 export const approachPoles:Point[]=[[-591.7,666.8],[-584,670.6],[-562.3,672.6]]
 export const eastFence=[segment([-614,661.4],[-593,667.5]),segment([-593,667.5],[-593,658])]
 // The two display cases face the path, on the south side of the fence.
@@ -144,11 +144,11 @@ export const blocks:NonNullable<ScienceLayout['blocks']>=(x,z,y,r,head)=>{
     const limit=r+(group===posts?.26:group===trees?.16:.54)
     if(group.some(([a,b])=>(x-a)**2+(z-b)**2<limit**2))return true
   }
-  if(Math.hypot(x-eastMirror[0],z-eastMirror[1])<r+.08)return true
   if(z>644&&z<678&&x> -748&&x< -725)for(const edge of hillRails){
     const [u,d]=edge.local(x,z)
     if(u>=-r&&u<=edge.length+r&&Math.abs(d)<r+.05)return true
   }
+  if(Math.hypot(x-eastMirror[0],z-eastMirror[1])<r+.08)return true
   if(x> -758&&x< -731&&z>560&&z<582){
     const [u,d]=spanLane.local(x,z)
     if(laneTrees.some(([a,b])=>(a-u)**2+(b-d)**2<(r+.16)**2))return true

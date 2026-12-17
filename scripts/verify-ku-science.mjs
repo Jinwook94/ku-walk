@@ -251,3 +251,30 @@ test('Hana Square footway gaps preserve the raised beds and sunken court rails',
     assert.equal(at(...squarePoint(u,v)),undefined,'solid at '+[u,v])
   }
 })
+
+test('east court cross paths remain clear of both raised planters',()=>{
+  both([[-663,463.7],[-701.8,484.3]])
+  both([[-663,463.7],[-629.5,517.2]])
+  both([[-701.4,486.1],[-669.5,468.8],[-666.4,470.9],[-662.1,473.8],[-647.6,498.2]])
+})
+
+test('Anam-ro to Nobel Plaza follows the fork in both directions',()=>{
+  // Road 244 ends at the start of 49. Reversing 244 cuts through the shops.
+  const route=[...path(244),...path(49).slice(1),...path(454)]
+  assert.deepEqual(route[0],[-555.1,731.9])
+  assert.deepEqual(route.at(-1),[-664.4,692.8])
+  both(route)
+})
+
+test('surveyed crossings still reference the same points after tree removal',async()=>{
+  const {oldTree24}=await server.ssrLoadModule('/src/chamsari-insaeng-layout.ts')
+  const replaced=new Set(data.markings.replacedPoints)
+  const expected=[]
+  let retained=0
+  data.points.forEach((point,index)=>{
+    if(oldTree24(point))return
+    if(replaced.has(index))expected.push(retained)
+    retained++
+  })
+  assert.deepEqual(geo.data.markings.replacedPoints,expected)
+})

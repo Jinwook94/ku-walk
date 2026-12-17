@@ -33,6 +33,20 @@ test('campus and street slots precede all science wordmarks',async()=>{
   const scene=await buildMeshes(new Geography(data),new MeshBasicMaterial(),new AbortController().signal,async()=>{})
   const byStyle=new Map(scienceLabels.map((_,i)=>[scienceSlot(legacy.length,i).style,i]))
   assert.equal(byStyle.size,scienceLabels.length)
+  // Check the material 15 decoder against each painted rectangle.
+  const occupied=new Set()
+  scienceLabels.forEach((label,i)=>{
+    const {style,cell,half,parts}=scienceSlot(legacy.length,i)
+    const divisions=style>=0?1:style>=-2048?2:4
+    const address=style>=0?style:-style-(divisions===2?1:2049)
+    assert.deepEqual([Math.floor(address/divisions),address%divisions,divisions],[cell,half,parts],label.text)
+    assert.ok(cell>=legacy.length&&cell<1024,label.text)
+    for(let q=0;q<4/parts;q++){
+      const slot=cell*4+half*4/parts+q
+      assert.ok(!occupied.has(slot),label.text)
+      occupied.add(slot)
+    }
+  })
   const counts=new Map()
   for(const mesh of scene.children){
     const detail=mesh.geometry?.attributes.detail
@@ -76,8 +90,8 @@ test('Chrome paints Hangul, Hanja and Latin within the sampled UV inset at both 
       for(const size of [2048,4096]){
         const {texture,rows}=storefrontSigns(storefronts,size,'korea-university')
         const canvas=texture.image,width=canvas.width/16,h=canvas.height/rows
-        // The 1,049 cells span 66 rows. Preserve at least 31 / 62 pixels per row.
-        if(canvas.height>size||canvas.width>size||h!==Math.min(size/64,Math.floor(size/rows))||h<31*size/2048)failures.push('atlas capacity')
+        // Quarter cells keep the full row height even with the new banners.
+        if(rows>64||canvas.width!==(size===4096?3840:2048)||canvas.height>size||h!==size/64)failures.push('atlas capacity')
         const ctx=canvas.getContext('2d'),hanja=new Set()
         for(const [i,{text}] of scienceLabels.entries()){
           const {cell,half,parts}=scienceSlot(start,i),w=width/parts

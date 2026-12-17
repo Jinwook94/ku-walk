@@ -661,10 +661,14 @@ test('B08 stair noses follow the walkable treads and clear the yard paving',()=>
 })
 
 test('A09 upper junction landing and through paths',()=>{
-  for(const v of [-3.15,-.49]){
+  for(const v of [-2.65,-.49]){
     for(const u of [3.28,3.65])assert.ok(blocks(...slope.at(u,v),36,.1,1.8))
   }
-  for(const v of [-4,-2,-1,1,3.88])roundtrip([slope.at(1.5,v),slope.at(7.5,v)])
+  // The west hall students pass either side of the uphill bollard and its wheeled base.
+  for(const v of [-3.19,-2.09]){
+    for(const u of [3.08,3.28,3.65])assert.ok(!blocks(...slope.at(u,v),36,.28,1.8))
+  }
+  for(const v of [-4,-3.19,-2,-1,1,3.88])roundtrip([slope.at(1.5,v),slope.at(7.5,v)])
   // Road 723 intersects the solid side of the existing lower parking cut.
   roundtrip([[-871.7,437.3],[-881.388,442.872]])
   assert.ok(blocks(...lane.at(12.06,-6.6),34.2,.22,1.8))
@@ -728,8 +732,9 @@ test('B08 and B09 keep the ramp approach and both parking aisles clear around th
 })
 
 test('B08 landscaped fork leaves road 90 and both links to the square open',()=>{
-  for(const [u,v] of [[35.85,20.45],[41.3,16.55],[51,22.5],[54,14.8],[49,33.1]])
+  for(const [u,v] of [[35.85,20.08],[41.3,16.55],[51,20.5],[54,14.8],[49,33.1]])
     assert.ok(blocks(...lab.at(u,v),36,.14,1.8),[u,v].join(','))
+  for(const shift of [-.55,.55])roundtrip([lab.at(36.93,21.63+shift),lab.at(56,22.01+shift)])
   roundtrip([lab.at(23.7,26.6),lab.at(56.7,26.9),lab.at(62.3,26.9)])
   roundtrip([lab.at(60.9,19.3),lab.at(56.7,26.9),lab.at(56.5,41.6)])
   roundtrip([lab.at(35.86,22.87),lab.at(44,23.6),lab.at(54.8,23.9)])
