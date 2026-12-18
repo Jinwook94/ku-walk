@@ -113,6 +113,8 @@
     "desktopHint": "パソコンなら、より快適に楽しめます。",
     "startupTitle": "高麗大学散歩",
     "startupDescription": "高麗大学と安岩洞を徒歩で、車で、空から巡ろう。",
+    "naksStartupTitle": "落星垈散歩",
+    "naksStartupDescription": "落星垈駅からソウル大入口駅や舎堂駅まで、自由に歩いてみましょう。",
     "startupNotice": "個人が制作した非公式プロジェクトです。",
     "startupDestination": "出発エリア · {place}",
     "startupView": "高麗大学 正門",

@@ -7,6 +7,15 @@
   unicode-range: U+ACE0, U+B824, U+B300, U+C0B0, U+CC45;
 }
 
+@font-face {
+  font-family: "Seoul Title";
+  src: url("./assets/loading/noto-serif-kr-naks.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+B099, U+C131;
+}
+
 .startup {
   --opening-gold: #e8bc86;
   --opening-width: clamp(26px, 6.5vw, 140px);

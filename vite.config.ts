@@ -1,3 +1,4 @@
+import {regionalEntry} from './scripts/regional-entry'
 import {campusCarvings} from './scripts/campus-carvings'
 import {pedestrianPacks} from './scripts/pedestrian-packs'
 import { defineConfig } from 'vite'
@@ -14,7 +15,7 @@ export default defineConfig(async ({command})=>({
     'import.meta.env.KU_WORLD_VERSION' :JSON.stringify(command==='serve'?'development':worldVersion(root)),
     'import.meta.env.KU_SHOP_VERSION':JSON.stringify(command==='serve'?'development':shopVersion(root)),
   },
-  plugins:[command==='build' && campusCarvings(),command==='build' && await pedestrianPacks(root),...([['ku-shops',shopVersion],['ku-world',worldVersion]] as const).map(([dir,versionOf])=>({
+  plugins:[regionalEntry(root),command==='build' && campusCarvings(),command==='build' && await pedestrianPacks(root),...([['ku-shops',shopVersion],['ku-world',worldVersion]] as const).map(([dir,versionOf])=>({
     name:dir+'-dev-cache',
     configureServer(server:import('vite').ViteDevServer) {
       // Hot edits must invalidate ordinal IDs even before a full rebake.
@@ -42,6 +43,7 @@ export default defineConfig(async ({command})=>({
     rollupOptions: {
       input: {
         game:fileURLToPath(new URL('./index.html',import.meta.url)),
+        nakseongdae:root+'nakseongdae.html',
         sources:fileURLToPath(new URL('./data-sources.html',import.meta.url)),
       },
       output: {

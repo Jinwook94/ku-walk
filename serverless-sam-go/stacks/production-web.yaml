@@ -40,13 +40,27 @@ Resources:
       Name: !Sub '${AWS::StackName}-canonical'
       AutoPublish: true
       FunctionConfig:
-        Comment: Redirect old Korea University Walk and www links to the apex
+        Comment: Preserve legacy redirects and select the regional game document
         Runtime: cloudfront-js-2.0
       FunctionCode: !Sub |
         function handler(event) {
           var r = event.request;
           var host = r.headers.host.value.toLowerCase();
-          if (host === '${PrimaryDomain}' || host.endsWith('.cloudfront.net')) return r;
+          if (host === '${PrimaryDomain}' || host.endsWith('.cloudfront.net')) {
+            if (r.uri === '/nakseongdae.html') {
+              return {statusCode: 302, headers: {location: {value: '/?region=nakseongdae'}}};
+            }
+            if (r.uri === '/' || r.uri === '/index.html') {
+              // Mirror scripts/regional-entry.ts without changing the browser URL.
+              var view = (r.querystring.view || {}).value || '';
+              var region = (r.querystring.region || {}).value;
+              if (/^(naks|snu|sadang|gwanak|gamchan|inheon|namseoul|pastel|bike|sarosu)(-|$)/.test(view) ||
+                  (!view.startsWith('ku-') && region === 'nakseongdae')) {
+                r.uri = '/nakseongdae.html';
+              }
+            }
+            return r;
+          }
           var query = [];
           Object.keys(r.querystring).forEach(function (key) {
             var entry = r.querystring[key];

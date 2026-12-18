@@ -113,6 +113,8 @@
     "desktopHint": "Am Computer läuft das Spiel flüssiger.",
     "startupTitle": "Korea University Walk",
     "startupDescription": "Entdecke die Korea University und Anam-dong zu Fuß, im Auto oder aus der Luft.",
+    "naksStartupTitle": "Nakseongdae Walk",
+    "naksStartupDescription": "Spaziere von der Station Nakseongdae zu den Stationen Nationaluniversität Seoul und Sadang.",
     "startupNotice": "Ein inoffizielles Projekt einer Privatperson.",
     "startupDestination": "Start in {place}",
     "startupView": "Haupttor der Korea University",

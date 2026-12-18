@@ -113,6 +113,8 @@
     "desktopHint": "Aproveite uma experiência mais fluida no computador.",
     "startupTitle": "Korea University Walk",
     "startupDescription": "Conheça a Universidade da Coreia e Anam-dong a pé, de carro ou pelo ar.",
+    "naksStartupTitle": "Nakseongdae Walk",
+    "naksStartupDescription": "Passeie da estação Nakseongdae até as estações Universidade Nacional de Seul e Sadang.",
     "startupNotice": "Um projeto pessoal não oficial.",
     "startupDestination": "Partida em {place}",
     "startupView": "Entrada principal da Universidade da Coreia",

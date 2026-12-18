@@ -113,6 +113,8 @@
     "desktopHint": "在电脑上体验更流畅。",
     "startupTitle": "高丽大学漫步",
     "startupDescription": "步行、驾车或飞越高丽大学和安岩洞。",
+    "naksStartupTitle": "落星垈漫步",
+    "naksStartupDescription": "从落星垈站出发，自由漫步至首尔大学入口站和舍堂站。",
     "startupNotice": "本项目由个人制作，属非官方项目。",
     "startupDestination": "出发区域 · {place}",
     "startupView": "高丽大学正门",

@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 
 PRIMARY = "https://ku-walk.com"
 LINK = "/?view=ku-sci-east-board&daejabo=2082355"
+NAKS = "/?region=nakseongdae"
 ALIASES = ("www.ku-walk.com", *sys.argv[1:])
 
 
@@ -80,6 +81,30 @@ def check_target(location, path):
     assert parse_qs(url.query, keep_blank_values=True) == parse_qs(expected.query, keep_blank_values=True), location
 
 
+def check_regional_preview():
+    # Check raw HTML without JavaScript, alternating regions to catch cache collisions.
+    for path, regional in ((NAKS, True), ("/", False), ("/?view=naks-exit5", True), (LINK, False)):
+        request = Request(PRIMARY + path, headers={"User-Agent": "Kakaotalk-scrap/1.0"})
+        with urlopen(request, timeout=20) as response:
+            assert response.url == PRIMARY + path
+            html = response.read().decode()
+        meta = Metadata()
+        meta.feed(html)
+        canonical = PRIMARY + (NAKS if regional else "/")
+        title = "낙성대 산책" if regional else "고려대 산책"
+        assert meta.links["canonical"] == meta.links["og:url"] == canonical
+        assert meta.links["og:title"] == meta.links["twitter:title"] == title
+        assert meta.links["og:image"] == meta.links["twitter:image"]
+        assert title in meta.title and f'>{title}</h1>' in html
+        assert ("naks-exit5-night" if regional else "ku-gate-night") in html
+        if regional:
+            assert "낙성대역" in meta.links["og:description"]
+            assert meta.links["og:image"].startswith(PRIMARY + "/og-nakseongdae-")
+            with urlopen(Request(meta.links["og:image"], method="HEAD"), timeout=20) as image:
+                assert image.headers.get_content_type() == "image/jpeg"
+    print("Regional social previews and startup artwork OK")
+
+
 def main():
     with urlopen(PRIMARY + "/", timeout=20) as page:
         assert page.status == 200 and page.url == PRIMARY + "/", page.url
@@ -93,10 +118,11 @@ def main():
         with urlopen(Request(image, method="HEAD"), timeout=20) as response:
             assert response.headers.get_content_type().startswith("image/"), image
     print("Canonical and social preview metadata OK")
+    check_regional_preview()
     check_search(meta)
     direct = build_opener(NoRedirect)
     for alias in ALIASES:
-        for path in ("/", LINK, "/data-sources.html?x=1&x=2&value=a%20b%26c", "/assets/test.js"):
+        for path in ("/", NAKS, LINK, "/data-sources.html?x=1&x=2&value=a%20b%26c", "/assets/test.js"):
             source = "https://" + alias + path
             try:
                 with direct.open(source, timeout=20):

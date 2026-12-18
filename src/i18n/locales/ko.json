@@ -113,6 +113,8 @@
     "desktopHint": "PC에서 더 쾌적하게 즐길 수 있어요.",
     "startupTitle": "고려대 산책",
     "startupDescription": "고려대학교와 안암동을 자유롭게 거닐어 보세요.",
+    "naksStartupTitle": "낙성대 산책",
+    "naksStartupDescription": "낙성대역에서 서울대입구역과 사당역까지 자유롭게 거닐어 보세요.",
     "startupNotice": "개인이 제작한 비공식 프로젝트입니다.",
     "startupDestination": "시작 지역 · {place}",
     "startupView": "고려대학교 정문",

@@ -113,6 +113,8 @@
     "desktopHint": "Enjoy a smoother experience on a computer.",
     "startupTitle": "Korea University Walk",
     "startupDescription": "Walk, drive, or fly around Korea University and Anam-dong.",
+    "naksStartupTitle": "Nakseongdae Walk",
+    "naksStartupDescription": "Explore the streets from Nakseongdae Station to Seoul National Univ. Station and Sadang Station.",
     "startupNotice": "An unofficial project by an independent creator.",
     "startupDestination": "Starting in {place}",
     "startupView": "Korea University Main Gate",
