@@ -16,6 +16,8 @@ import (
 )
 
 type summary struct {
+	Countries      map[string]int        `json:"page_views_by_country"`
+	Play           map[string]float64    `json:"play_totals"`
 	FromUTC        string                `json:"from_utc"`
 	UntilUTC       string                `json:"until_utc"`
 	UniqueVisitors int                   `json:"unique_visitors"`
@@ -112,15 +114,18 @@ func run() error {
 	}
 	result := summary{
 		FromUTC: start.Format(time.DateOnly), UntilUTC: end.Format(time.DateOnly),
-		Pages: map[string]int{}, Posts: map[string]*postCount{}, Buttons: map[string]int{}, API: map[string]*apiCount{},
+		Countries: map[string]int{}, Play: map[string]float64{}, Pages: map[string]int{}, Posts: map[string]*postCount{}, Buttons: map[string]int{}, API: map[string]*apiCount{},
 	}
 	unique := map[string]struct{}{}
 	for day := start; day.Before(end); day = day.AddDate(0, 0, 1) {
-		for _, event := range []string{"page_viewed", "game_ready", "button_clicked", "api_called"} {
+		for _, event := range []string{"page_viewed", "game_ready", "play_summary", "button_clicked", "api_called"} {
 			err := store.Query(ctx, analytics.DayIndex, event+"#"+day.Format(time.DateOnly), day, day.AddDate(0, 0, 1), func(row analytics.Record) error {
 				switch row.Name {
 				case "page_viewed":
 					result.PageViews++
+					if row.ViewerCountry != "" {
+						result.Countries[row.ViewerCountry]++
+					}
 					name, _ := row.Properties["page_name"].(string)
 					result.Pages[name]++
 					if post := result.post(row); post != nil && name == "daejabo_detail" {
@@ -128,6 +133,12 @@ func run() error {
 					}
 					if row.DistinctID != "" {
 						unique[row.DistinctID] = struct{}{}
+					}
+				case "play_summary":
+					for _, k := range []string{"walk_cm", "drive_cm", "fly_cm", "active_ms", "joystick_ms", "play_ms", "camera_yaw_deg", "camera_pitch_deg"} {
+						if n, ok := row.Properties[k].(float64); ok {
+							result.Play[k] += n
+						}
 					}
 				case "game_ready":
 					result.GamesReady++

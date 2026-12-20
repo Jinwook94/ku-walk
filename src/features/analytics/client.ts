@@ -4,7 +4,9 @@ import schema from '../../../serverless-sam-go/internal/analytics/events.json'
 type ClientEvent = Exclude<keyof typeof schema.events, 'api_called'>
 
 type Values<Fields> = {
-  [Field in keyof Fields]: Field extends 'duration_ms' ? number : Field extends 'click_offsets_ms' ? number[] : string
+  [Field in keyof Fields]: Field extends 'visited_cells' ? string[] :
+    Field extends 'click_offsets_ms' ? number[] :
+    Field extends `${string}_ms` | `${string}_cm` | `${string}_deg` | `${string}_m` ? number : string
 }
 type EventProperties<Name extends ClientEvent> =
   Values<typeof schema.events[Name]['required']> & Partial<Values<typeof schema.events[Name]['optional']>>
@@ -13,6 +15,8 @@ type BrowserContext = {
   $device_id: string
   session_id: string
   client_app_version: string
+  browser_language: string
+  time_zone: string
   browser: string
   operating_system: string
   initial_referrer: string
@@ -32,6 +36,11 @@ type PendingEvent = {
 }
 
 const endpoint = import.meta.env.VITE_ANALYTICS_URL?.trim()
+export const analyticsEnabled = Boolean(endpoint && window.crypto?.getRandomValues)
+let timeZone: string | undefined
+function browserZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch { return '' }
+}
 const version = import.meta.env.VITE_CLIENT_APP_VERSION?.trim() || 'unknown'
 const storagePrefix = 'ku-walk.analytics.'
 const batchLimit = 12
@@ -110,6 +119,8 @@ export function analyticsContext(): BrowserContext | undefined {
     $device_id: browserIdentity.device,
     session_id: browserIdentity.session,
     client_app_version: version,
+    browser_language: navigator.language,
+    time_zone: timeZone ??= browserZone(),
     browser: browserName(ua),
     operating_system: operatingSystem(ua),
     initial_referrer: browserIdentity.initial,
@@ -188,8 +199,14 @@ export function trackRepeatedClick(properties: EventProperties<'button_clicked'>
   if (start !== undefined) bursts.set(key, {start, offsets})
 }
 
+let beforeSend: (() => void) | undefined
+export function onAnalyticsExit(save: () => void) {
+  beforeSend = save
+}
+
 if (endpoint) {
   const sendRemaining = () => {
+    beforeSend?.()
     bursts.clear()
     while (queue.length) {
       const batch = queue.slice(0, batchLimit)

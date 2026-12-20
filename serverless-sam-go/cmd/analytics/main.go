@@ -94,7 +94,7 @@ func main() {
 				return events.APIGatewayV2HTTPResponse{StatusCode: http.StatusBadRequest}, nil
 			}
 		}
-		accepted, status := collector.StoreBrowser(ctx, origin, body)
+		accepted, status := collector.StoreBrowser(ctx, origin, request.Headers["cloudfront-viewer-country"], body)
 		return events.APIGatewayV2HTTPResponse{
 			StatusCode: status, Headers: map[string]string{"content-type": "application/json"},
 			Body: fmt.Sprintf(`{"accepted":%d}`, accepted),
@@ -122,7 +122,7 @@ func serveLocal(addr, origins string, collector analytics.Collector, logger *slo
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
 			return
 		}
-		accepted, status := collector.StoreBrowser(r.Context(), origin, body)
+		accepted, status := collector.StoreBrowser(r.Context(), origin, "", body)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		fmt.Fprintf(w, `{"accepted":%d}`, accepted)

@@ -43,6 +43,7 @@ const (
 )
 
 var (
+	cellPattern    = regexp.MustCompile(`^-?[0-9]{1,5}:-?[0-9]{1,5}$`)
 	uuid           = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
 	key            = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$`)
 	identifier     = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.:+/=-]{0,127}$`)
@@ -50,6 +51,8 @@ var (
 )
 
 type ClientContext struct {
+	Language        string `json:"browser_language,omitempty" dynamodbav:"browser_language,omitempty"`
+	TimeZone        string `json:"time_zone,omitempty" dynamodbav:"time_zone,omitempty"`
 	DeviceID        string `json:"$device_id,omitempty" dynamodbav:"$device_id,omitempty"`
 	SessionID       string `json:"session_id,omitempty" dynamodbav:"session_id,omitempty"`
 	AppVersion      string `json:"client_app_version,omitempty" dynamodbav:"client_app_version,omitempty"`
@@ -68,6 +71,12 @@ func CleanContext(raw ClientContext) ClientContext {
 	}
 	if !identifier.MatchString(raw.AppVersion) {
 		raw.AppVersion = ""
+	}
+	if !key.MatchString(raw.Language) || len(raw.Language) > 48 {
+		raw.Language = ""
+	}
+	if !identifier.MatchString(raw.TimeZone) || len(raw.TimeZone) > 64 {
+		raw.TimeZone = ""
 	}
 	raw.Browser = cleanLabel(raw.Browser, 40)
 	raw.OS = cleanLabel(raw.OS, 40)
@@ -191,6 +200,24 @@ func webURL(value string) *url.URL {
 
 func property(kind string, value any, site string) (any, bool) {
 	switch kind {
+	case "coordinate", "counter":
+		n, ok := value.(float64)
+		if kind == "coordinate" {
+			return n, ok && n == math.Trunc(n) && math.Abs(n) <= 1_000_000
+		}
+		return n, ok && n == math.Trunc(n) && n >= 0 && n <= 1_000_000_000
+	case "cells":
+		cells, ok := value.([]any)
+		if !ok || len(cells) > 64 {
+			return nil, false
+		}
+		for _, v := range cells {
+			cell, ok := v.(string)
+			if !ok || !cellPattern.MatchString(cell) {
+				return nil, false
+			}
+		}
+		return cells, true
 	case "click_offsets":
 		values, ok := value.([]any)
 		if !ok || len(values) == 0 || len(values) > 100 {

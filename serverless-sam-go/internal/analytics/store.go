@@ -15,6 +15,7 @@ import (
 const DayIndex = "by_event_day"
 
 type Record struct {
+	ViewerCountry  string `json:"viewer_country,omitempty" dynamodbav:"viewer_country,omitempty"`
 	VisitorKey     string `json:"-" dynamodbav:"visitor_key"`
 	EventKey       string `json:"-" dynamodbav:"event_key"`
 	EventDay       string `json:"-" dynamodbav:"event_day"`

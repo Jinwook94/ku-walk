@@ -81,11 +81,11 @@ publish() (
   version=$(git rev-parse --short=12 HEAD)
   build=$(mktemp -d "${TMPDIR:-/tmp}/ku-walk-prod.XXXXXX")
   trap 'rm -rf -- "$build"' EXIT
-  (cd .. && VITE_CHAT_WS_URL="$ws" VITE_ANALYTICS_URL="$analytics" VITE_CLIENT_APP_VERSION="$version" \
+  (cd .. && VITE_CHAT_WS_URL="$ws" VITE_ANALYTICS_URL="/api/analytics/events" VITE_CLIENT_APP_VERSION="$version" \
     VITE_PREVIOUS_STORAGE_PREFIX="${KU_PREVIOUS_STORAGE_PREFIX:-}" npm run build -- --outDir "$build")
 
   deploy_stack "$web_stack" production-web "${edge[@]}" --parameter-overrides \
-    "PrimaryDomain=$domain" "PrimaryCertificateArn=$KU_CERTIFICATE_ARN" "SiteAliases=$aliases" PublishAliases=true
+    "AnalyticsHost=$(cut -d/ -f3 <<< "$analytics")" "PrimaryDomain=$domain" "PrimaryCertificateArn=$KU_CERTIFICATE_ARN" "SiteAliases=$aliases" PublishAliases=true
   bucket=$(output "$web_stack" SiteBucketName "${edge[@]}")
   cdn=$(output "$web_stack" DistributionDomainName "${edge[@]}")
   [[ "$bucket" == "$web_stack"-* && "$cdn" == *.cloudfront.net ]]

@@ -2,6 +2,7 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: KU Walk web client and CDN (deploy in us-east-1)
 Parameters:
   PrimaryDomain: {Type: String, Default: ku-walk.com}
+  AnalyticsHost: {Type: String}
   PrimaryCertificateArn: {Type: String}
   SiteAliases: {Type: CommaDelimitedList}
   PublishAliases: {Type: String, AllowedValues: ['true', 'false'], Default: 'true'}
@@ -75,6 +76,16 @@ Resources:
             'cache-control': {value: 'public,max-age=3600'}
           }};
         }
+  AnalyticsHeaders:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub '${AWS::StackName}-analytics'
+        CookiesConfig: {CookieBehavior: none}
+        QueryStringsConfig: {QueryStringBehavior: none}
+        HeadersConfig:
+          HeaderBehavior: whitelist
+          Headers: [Origin, Content-Type, CloudFront-Viewer-Country]
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -89,6 +100,11 @@ Resources:
             DomainName: !GetAtt SiteBucket.RegionalDomainName
             OriginAccessControlId: !GetAtt OriginAccess.Id
             S3OriginConfig: {OriginAccessIdentity: ''}
+          - Id: analytics
+            DomainName: !Ref AnalyticsHost
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
         DefaultCacheBehavior:
           FunctionAssociations:
             - EventType: viewer-request
@@ -99,6 +115,12 @@ Resources:
           CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
           ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
         CacheBehaviors:
+          - PathPattern: '/api/analytics/events'
+            TargetOriginId: analytics
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            ViewerProtocolPolicy: https-only
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref AnalyticsHeaders
           - PathPattern: '/assets/*'
             FunctionAssociations:
               - EventType: viewer-request

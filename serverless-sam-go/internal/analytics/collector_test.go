@@ -46,7 +46,7 @@ func TestBrowserEventKeepsOnlyAllowedProperties(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if count, status := collector.StoreBrowser(context.Background(), "https://seoul.example", body); count != 1 || status != 202 {
+	if count, status := collector.StoreBrowser(context.Background(), "https://seoul.example", "TW", body); count != 1 || status != 202 {
 		t.Fatalf("count=%d status=%d", count, status)
 	}
 	stored := writer.records[0]
@@ -110,7 +110,7 @@ func TestDaejaboEvents(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, status := collector.StoreBrowser(context.Background(), site, body); status != 202 {
+		if _, status := collector.StoreBrowser(context.Background(), site, "", body); status != 202 {
 			t.Fatalf("status %d", status)
 		}
 		p := writer.records[0].Properties
@@ -138,5 +138,35 @@ func TestDaejaboEvents(t *testing.T) {
 	event.Properties["click_offsets_ms"] = []int{0, 10}
 	if p := store("button_clicked"); p["click_count"] != nil || p["click_offsets_ms"] != nil {
 		t.Fatal(p)
+	}
+}
+
+func TestPlaySummary(t *testing.T) {
+	now := time.Now()
+	row := Event{
+		Name: "play_summary", SchemaVersion: schema.Version, OccurredAt: now.UnixMilli(), SentAt: now.Format(time.RFC3339Nano),
+		InsertID:   "4988f421-0544-4450-a06e-2c179a782380",
+		Context:    ClientContext{Language: "zh-TW", TimeZone: "Asia/Taipei", DeviceID: "86289638-6365-4a5c-91c2-2fd1d1bede01", SessionID: "358bef56-8f50-4256-9d98-6de5b4e55e6c"},
+		Properties: map[string]any{"region": "korea-university", "mode": "fly", "walk_cm": 10, "drive_cm": 0, "fly_cm": 123, "active_ms": 500, "play_ms": 550, "joystick_ms": 340, "camera_yaw_deg": 2, "camera_pitch_deg": 7, "last_x_m": -100, "last_y_m": 45, "last_z_m": 28, "visited_cells": []string{"-1:0"}, "viewer_country": "TW"},
+	}
+	collector, writer := testCollector()
+	store := func(country string) int {
+		body, err := json.Marshal([]Event{row})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, status := collector.StoreBrowser(context.Background(), "https://example.org", country, body)
+		return status
+	}
+	if store("KR") != 202 || store("bad") != 202 {
+		t.Fatal("rejected valid summary")
+	}
+	r := writer.records[0]
+	if r.ViewerCountry != "KR" || r.Language != "zh-TW" || r.TimeZone != "Asia/Taipei" || r.Properties["viewer_country"] != nil || writer.records[1].ViewerCountry != "" || r.Properties["visited_cells"] == nil {
+		t.Fatal(r)
+	}
+	row.Properties["walk_cm"] = -1
+	if store("") != 400 {
+		t.Fatal("negative distance")
 	}
 }

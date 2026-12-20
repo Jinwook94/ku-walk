@@ -26,7 +26,7 @@ type Collector struct {
 	Logger        *slog.Logger
 }
 
-func (c Collector) StoreBrowser(ctx context.Context, site string, body []byte) (accepted int, status int) {
+func (c Collector) StoreBrowser(ctx context.Context, site, country string, body []byte) (accepted int, status int) {
 	if len(body) > MaxBody {
 		return 0, 413
 	}
@@ -41,7 +41,11 @@ func (c Collector) StoreBrowser(ctx context.Context, site string, body []byte) (
 		if err != nil {
 			return 0, 400
 		}
-		records = append(records, record(checked, ClientOrigin, c.Environment, now, c.RetentionDays))
+		row := record(checked, ClientOrigin, c.Environment, now, c.RetentionDays)
+		if len(country) == 2 && country[0] >= 'A' && country[0] <= 'Z' && country[1] >= 'A' && country[1] <= 'Z' {
+			row.ViewerCountry = country
+		}
+		records = append(records, row)
 	}
 	if err := c.persist(ctx, records); err != nil {
 		c.Logger.Error("store browser analytics batch", "count", len(records), "error", err)

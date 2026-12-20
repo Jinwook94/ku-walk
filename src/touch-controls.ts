@@ -15,6 +15,8 @@ export class TouchControls {
   private mode: Mode = 'drive'
   private steeringAmount = 0
 
+  get usingStick() { return !!this.drag }
+
   get horizontal() {
     return this.drag?.horizontal ?? (Number(this.held('right')) - Number(this.held('left')))
   }

@@ -132,6 +132,8 @@ import {
   Vector2, Vector3, Vector4, WebGLRenderer, type Texture,
 } from 'three'
 import { kkachiRoadbed } from './kkachigogae-layout'
+import { analyticsEnabled, onAnalyticsExit, track as trackEvent } from './features/analytics/client'
+import { PlayMeter } from './features/analytics/play'
 import { Geography, limit, type Mode, type Point, type WorldData } from './geo'
 import { defaultRegion, districts, findRegion, type Region } from './regions'
 import { gaeunsaObservations } from './gaeunsa-places'
@@ -1087,12 +1089,25 @@ function interruptFlight(){
   flightTransition=undefined
 }
 
+const playMeter = analyticsEnabled ? new PlayMeter(data => trackEvent('play_summary', data)) : undefined
+if (playMeter) {
+  const interact = () => playMeter.interact()
+  document.addEventListener('pointerdown', interact, {passive:true, capture:true})
+  document.addEventListener('keydown', interact, true)
+  onAnalyticsExit(() => {
+    playMeter.pause()
+    playMeter.flush()
+  })
+}
+
 const cameraControls = new CameraControls(canvas,element('camera-zoom'),(dx,dy)=>{
   interruptFlight()
   const sensitivity=1/camera.zoom
   if (mode==='walk') pose.angle += dx*.006*sensitivity
   else lookOffset += dx*.006*sensitivity
+  const oldPitch = pitchOffset
   pitchOffset=limit(pitchOffset+dy*.005*sensitivity,-.38,.61)
+  playMeter?.rotate(dx*.006*sensitivity,pitchOffset-oldPitch)
 },()=>audio.unlock())
 
 const frameTimes = new Float32Array(180)
@@ -2885,6 +2900,7 @@ function gameplayActivity() {
 }
 
 function syncGameplayPause() {
+  playMeter?.pause()
   previous = 0
   audio.setPaused(daejabo.dialog.open || mapDialog.open || libraryLiftMenu.open || !session.canRender)
 }
@@ -2899,7 +2915,14 @@ function frame(now: number) {
     prepareProjection()
     const input=readMotionInput(dt)
     if(input.forward || input.steer || input.lateral || input.vertical)interruptFlight()
-    const walked = stream?.blocked || preparingStreet ? 0 : simulate(dt,input)
+    const canMove = !stream?.blocked && !preparingStreet
+    const x = pose.x, y = pose.y, z = pose.z, angle = pose.angle
+    const walked = canMove ? simulate(dt,input) : 0
+    if (playMeter && canMove && !startup.active && !session.pending && !navigation.busy) {
+      playMeter.sample(Math.min(elapsed,250), geography.data.id, mode, pose, campusSection || pose.road,
+        pose.x-x, pose.y-y, pose.z-z, input.steer ? pose.angle-angle : 0, touch.usingStick,
+        !!(input.forward || input.steer || input.lateral || input.vertical || input.brake))
+    }
     aimCamera(dt,Math.min(elapsed*.001,.15))
     const compact=!!campus && tabletView() && renderQuality.mode!=='sharp'
     const effects=!compact && mode!=='fly' && renderQuality.mode!=='fast'

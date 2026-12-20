@@ -1,6 +1,6 @@
 # 고려대 산책 행동 분석
 
-이벤트 계약은 [events.json](../serverless-sam-go/internal/analytics/events.json)에서 공유합니다. 웹과 Go에서 `page_viewed`, `button_clicked`, `game_ready`, `api_called`를 기록합니다. 페이지 이름과 버튼 이름은 화면 언어와 독립적입니다. 채팅은 `join`에서 받은 브라우저 분석 정보를 연결 상태에 저장합니다. 최초 WebSocket 연결처럼 식별 정보를 받을 수 없는 API 요청도 별도로 기록합니다.
+이벤트 계약은 [events.json](../serverless-sam-go/internal/analytics/events.json)에서 공유합니다. 웹과 Go에서 `page_viewed`, `button_clicked`, `game_ready`, `play_summary`, `api_called`를 기록합니다. 페이지 이름과 버튼 이름은 화면 언어와 독립적입니다. 채팅은 `join`에서 받은 브라우저 분석 정보를 연결 상태에 저장합니다. 최초 WebSocket 연결처럼 식별 정보를 받을 수 없는 API 요청도 별도로 기록합니다.
 
 ## 공통 속성과 보관
 
@@ -9,6 +9,19 @@
 `time`은 이벤트 발생 시각의 Unix 초입니다. 시간순 조회에는 `occurred_at_ms`를 사용합니다. `event_sent_at`은 최초 이벤트 생성 시각이고, `time_processed_utc`는 수집 Lambda가 처리한 UTC 시각입니다. 재전송에서는 이벤트 ID와 발생 시각을 유지합니다. 채팅 본문·인증 토큰·IP·URL 쿼리는 분석 테이블에 저장하지 않습니다.
 
 SAM이 브라우저 수집 API, 수집 Lambda, 채팅 로그 구독 필터와 분석 전용 DynamoDB를 관리합니다. `AnalyticsRetentionDays` 기본값은 90일입니다. 수집 Lambda에는 테이블 쓰기 권한만 부여하며, 조회 명령은 분석 테이블과 보조 인덱스의 `dynamodb:Query` 권한을 사용합니다.
+
+## 접속 환경과 게임 조작
+
+운영 웹은 같은 도메인의 `/api/analytics/events`로 전송합니다. CloudFront가 원본 요청에 추가한 국가 코드는 `viewer_country`에 저장합니다. VPN 등으로 실제 위치와 다를 수 있고 기존 클라이언트나 채팅 API 이벤트에는 없을 수 있습니다. `browser_language`와 `time_zone`은 브라우저 설정입니다. 국가 정보는 통계 용도로만 사용합니다.
+
+`play_summary`는 구간별 증가량입니다. 첫 10초 이후에는 조작이나 이동이 있으면 30초 간격으로 기존 큐에 넣습니다. 지역 전환과 탭 숨김 및 종료 시에도 남은 구간을 보냅니다. 브라우저가 강제로 종료되면 마지막 구간이 누락될 수 있습니다. 방문자별 합산 전에 쿼리 범위에 걸친 구간에 유의합니다.
+
+- `walk_cm`, `drive_cm`, `fly_cm`은 게임 좌표에서 매 시뮬레이션 단계에 이동한 거리입니다. 도보와 운전은 수평 거리, 비행은 수직 이동도 포함합니다. 장소 선택이나 모드 전환에 따른 순간 이동은 제외합니다.
+- `joystick_ms`는 패드를 누른 시간입니다. `camera_yaw_deg`와 `camera_pitch_deg`는 직접 시점 회전과 조향으로 생긴 각도의 절댓값 합계입니다.
+- `play_ms`는 게임 실행 시간, `active_ms`는 입력 중이거나 마지막 입력 후 5초 이내인 시간입니다. 숨김과 로딩, 게임이 멈춘 대화상자는 제외하고 한 프레임을 최대 250ms로 계산합니다.
+- `mode`, `region`, `last_place`와 `last_x_m`, `last_y_m`, `last_z_m`은 마지막 모드, 맵, 확인 가능한 실내 구역 또는 도로명과 미터 단위 게임 좌표입니다. `visited_cells`는 맵별 100m 격자 `floor(x/100):floor(z/100)`의 집합입니다. 기기 GPS를 사용하지 않습니다.
+
+검증은 `node --experimental-strip-types --test scripts/verify-play.mjs`와 `make -C serverless-sam-go check`로 실행합니다.
 
 ## 대자보 행동
 

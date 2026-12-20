@@ -14,6 +14,9 @@
     "$device_id": "string",
     "distinct_id": "string",
     "session_id": "string",
+    "viewer_country": "string",
+    "browser_language": "string",
+    "time_zone": "string",
     "browser": "string",
     "operating_system": "string",
     "initial_referrer": "string",
@@ -36,6 +39,15 @@
       "origin": "client-web",
       "required": {"page_name": "key", "duration_ms": "duration"},
       "optional": {}
+    },
+    "play_summary": {
+      "origin": "client-web",
+      "required": {
+        "region": "key", "mode": "key", "last_x_m": "coordinate", "last_y_m": "coordinate", "last_z_m": "coordinate",
+        "walk_cm": "counter", "drive_cm": "counter", "fly_cm": "counter", "joystick_ms": "counter",
+        "camera_yaw_deg": "counter", "camera_pitch_deg": "counter", "active_ms": "counter", "play_ms": "counter"
+      },
+      "optional": {"last_place": "label", "visited_cells": "cells"}
     },
     "api_called": {
       "origin": "server-core",
