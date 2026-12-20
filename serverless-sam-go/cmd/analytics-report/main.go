@@ -80,6 +80,7 @@ func run() error {
 	from := flag.String("from", time.Now().UTC().AddDate(0, 0, -6).Format(time.DateOnly), "inclusive UTC date (YYYY-MM-DD)")
 	through := flag.String("through", time.Now().UTC().Format(time.DateOnly), "inclusive UTC date (YYYY-MM-DD)")
 	visitor := flag.String("visitor", "", "distinct ID for a visitor timeline")
+	events := flag.Bool("events", false, "emit decoded records grouped by UTC day and event type")
 	flag.Parse()
 	start, err := time.Parse(time.DateOnly, *from)
 	if err != nil {
@@ -120,6 +121,9 @@ func run() error {
 	for day := start; day.Before(end); day = day.AddDate(0, 0, 1) {
 		for _, event := range []string{"page_viewed", "game_ready", "play_summary", "button_clicked", "api_called"} {
 			err := store.Query(ctx, analytics.DayIndex, event+"#"+day.Format(time.DateOnly), day, day.AddDate(0, 0, 1), func(row analytics.Record) error {
+				if *events {
+					return output.Encode(row)
+				}
 				switch row.Name {
 				case "page_viewed":
 					result.PageViews++
@@ -163,6 +167,9 @@ func run() error {
 				return fmt.Errorf("query %s on %s: %w", event, day.Format(time.DateOnly), err)
 			}
 		}
+	}
+	if *events {
+		return nil
 	}
 	result.UniqueVisitors = len(unique)
 	output.SetIndent("", "  ")

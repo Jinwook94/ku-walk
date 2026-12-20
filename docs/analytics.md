@@ -42,6 +42,15 @@ SAM이 브라우저 수집 API, 수집 Lambda, 채팅 로그 구독 필터와 �
 
 운영 배포 시 수집 Lambda를 웹보다 먼저 갱신해야 새 필드가 저장됩니다. 기존 분석 테이블과 인덱스를 그대로 사용합니다. 프로젝트 디렉터리에서 `node scripts/verify-daejabo-analytics.mjs`로 실제 서버에 전송하지 않고 브라우저 동작을 검사할 수 있습니다.
 
+## DynamoDB 저장 형식
+
+이벤트 계약과 저장 형식은 독립적으로 관리합니다. 기존 레코드는 그대로 두며 새 레코드에 저장 형식 번호 `v=1`을 붙입니다. 분석할 때는 아래 `analytics-report` 명령이나 Go의 `Store.Query`를 사용합니다. DynamoDB 원시 항목을 바로 집계하면 일부 속성이 누락됩니다.
+
+- 브라우저 ID는 `distinct_id`, 삽입 ID는 `event_key`의 첫 `#` 뒤 문자열, Unix 초는 `occurred_at_ms`로 복원합니다. 서비스와 이벤트 유형별 출처, 사용자 유형과 플랫폼도 조회 시 복원합니다. 발생 시각의 UTC 밀리초 표기와 정확히 일치하는 전송 시각만 생략합니다.
+- 속성 이름과 값, 중첩 구조를 포함해 920바이트 이하를 목표로 합니다. 이를 넘으면 환경 정보와 이벤트 속성을 JSON으로 묶어 zlib로 무손실 압축합니다. 압축된 항목에서도 이벤트명과 발생 시각, 방문자 및 세션 식별자, 국가를 직접 조회할 수 있습니다.
+- 압축 후에도 큰 값은 같은 테이블의 별도 파티션에 나누어 저장합니다. 조각은 원본과 만료 시각이 같고 일별 인덱스에는 들어가지 않습니다. 조각을 먼저 저장하고 이벤트를 마지막에 기록합니다. 조회 시 조각을 순서대로 읽고 무결성을 확인합니다. 이 경우에만 추가 쓰기와 조회가 발생합니다.
+- 로컬 검증은 DynamoDB Local 실행 후 `DYNAMODB_LOCAL_URL=http://127.0.0.1:18019 make -C serverless-sam-go check`로 진행합니다.
+
 ## 읽기 전용 조회
 
 운영 테이블 이름은 `ap-northeast-2`의 `ku-walk-chat-prod` 스택 출력 `AnalyticsTableName`에서 확인할 수 있습니다. 해당 AWS 프로필과 리전을 지정한 뒤 `serverless-sam-go`에서 실행합니다.
@@ -50,6 +59,8 @@ SAM이 브라우저 수집 API, 수집 Lambda, 채팅 로그 구독 필터와 �
 go run ./cmd/analytics-report --table "$ANALYTICS_TABLE" --from 2026-12-09 --through 2026-12-15
 go run ./cmd/analytics-report --table "$ANALYTICS_TABLE" --visitor "$DISTINCT_ID" --from 2026-12-09 --through 2026-12-15
 ```
+
+기간 내 모든 이벤트를 복원하려면 첫 명령에 `--events`를 추가합니다. 날짜와 이벤트 종류별로 묶은 JSON Lines를 출력하며 전체 시간순 정렬에는 `occurred_at_ms`를 사용합니다. 파일로 보관할 때는 저장소 루트의 `output/analytics/` 아래에 저장합니다.
 
 날짜는 UTC 기준이며 양끝 날짜를 포함합니다. 첫 명령은 기간 내 페이지 조회, 고유 브라우저 방문자, 게임 준비 완료, 버튼별 클릭, API별 호출과 실패를 집계합니다. 두 번째 명령은 지정 ID의 이벤트를 시간순으로 출력합니다.
 

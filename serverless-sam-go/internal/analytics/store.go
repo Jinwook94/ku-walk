@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
@@ -63,11 +62,21 @@ func record(event Event, origin, environment string, now time.Time, retentionDay
 }
 
 func (s Store) Put(ctx context.Context, record Record) error {
-	item, err := attributevalue.MarshalMap(record)
+	head, parts, err := encodeRecord(record)
 	if err != nil {
 		return err
 	}
-	_, err = s.Client.PutItem(ctx, &dynamodb.PutItemInput{
+	// Publish the indexed event only after every part is durable.
+	for _, part := range parts {
+		if err := s.putOnce(ctx, part); err != nil {
+			return err
+		}
+	}
+	return s.putOnce(ctx, head)
+}
+
+func (s Store) putOnce(ctx context.Context, item item) error {
+	_, err := s.Client.PutItem(ctx, &dynamodb.PutItemInput{
 		TableName: &s.Table, Item: item, ConditionExpression: aws.String("attribute_not_exists(event_key)"),
 	})
 	var duplicate *types.ConditionalCheckFailedException
@@ -102,8 +111,8 @@ func (s Store) Query(ctx context.Context, index, value string, start, end time.T
 			return err
 		}
 		for _, item := range page.Items {
-			var row Record
-			if err := attributevalue.UnmarshalMap(item, &row); err != nil {
+			row, err := s.decodeRecord(ctx, item)
+			if err != nil {
 				return err
 			}
 			if row.OccurredAtMS >= end.UnixMilli() || row.ExpiresAt <= time.Now().Unix() {
